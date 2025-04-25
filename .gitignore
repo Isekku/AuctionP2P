@@ -1,0 +1,73 @@
+# Object files
+*.o
+*.ko
+*.obj
+*.elf
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Libraries
+*.lib
+*.a
+*.la
+*.lo
+
+# Shared objects
+*.dll
+*.so
+*.so.*
+*.dylib
+
+# Executables
+*.exe
+*.out
+*.app
+auction_p2p
+
+# Debug files
+*.dSYM/
+*.su
+
+# VSCode
+.vscode/
+*.code-workspace
+.history/
+
+# CLion/JetBrains IDEs
+.idea/
+cmake-build-*/
+*.iml
+*.iws
+*.ipr
+CMakeLists.txt.user
+
+# Eclipse
+.cproject
+.project
+.settings/
+
+# Xcode
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+xcuserdata/
+*.xccheckout
+*.xcscmblueprint
+
+# Editor backups
+*~
+*.swp
+*.swo
+.*.sw?
+
+# OS specific
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
