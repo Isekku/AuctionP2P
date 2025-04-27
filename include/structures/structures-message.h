@@ -1,0 +1,84 @@
+#ifndef STRUCTURE_MESSAGES_H
+#define STRUCTURE_MESSAGES_H
+
+#include <netinet/in.h>
+
+#define KEY_SIZE 113
+
+/* Structures */
+
+struct consensus_pair{
+    uint16_t id;
+    char *sig;
+};
+
+struct liste_pairs {
+    struct consensus_pair *pair;
+    struct liste_pairs *suivant;
+};
+
+struct consensus {
+    struct consensus_pair *pair;
+    char *mess;
+    struct liste_pairs *liste_pairs;
+};
+
+struct info {
+    uint16_t id;
+    struct in6_addr *ip;
+    uint16_t port;
+    char cle[KEY_SIZE];
+};
+
+struct liste_infos {
+    struct info *info;
+    struct liste_infos *suivant;
+};
+
+struct rejoindre_enchere{
+    struct info *info;
+    struct liste_infos *info_pairs;
+};
+
+struct liste_ids {
+    uint16_t id;
+    struct liste_ids *suivant;
+};
+
+struct enchere{
+    uint16_t id;
+    uint8_t numero[4];
+    uint8_t prix[4];
+    struct liste_ids *id_pairs;
+};
+
+typedef union {
+    struct consensus *consensus;
+    struct rejoindre_enchere *rejoindre_enchere;
+    struct enchere *enchere;
+} contenu_message;
+
+struct message{
+    uint8_t code;
+    contenu_message *message;
+};
+
+/* Fonction permettant de free */
+
+void free_consensus_pair(struct consensus_pair *input);
+void free_liste_pair(struct liste_pairs *input);
+void free_consensus(struct consensus *input);
+
+void free_liste_infos(struct liste_infos *input);
+void free_rejoindre_enchere(struct rejoindre_enchere *input);
+
+void free_liste_ids(struct liste_ids *input);
+void free_enchere(struct enchere *input);
+
+void free_message(struct message *input);
+
+/* Autres */
+int add_suivant_liste_pair(struct liste_pairs *pairs, uint16_t id, char *sig);
+int add_suivant_liste_info(struct liste_infos *infos, struct info *info);
+
+#endif

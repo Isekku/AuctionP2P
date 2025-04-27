@@ -5,7 +5,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <net/if.h>
-#include "messages.h"
+#include "../include/messages.h"
 
 #define KEY_SIZE 113 
 
@@ -224,9 +224,10 @@ uint8_t* create_peers_disappearance(size_t *length, uint16_t id, uint16_t nb) {
 }
 
 // Message code 1 envoyé par un pair P au superviseur Q
-uint8_t* create_consensus_peer_message(size_t *length, uint16_t id, const uint8_t *mess, uint16_t lmess) {
+uint8_t* create_consensus_peer_message(size_t *length, uint16_t id, const uint8_t *mess, uint8_t lmess) {
     //Version sans sécurité, LSIG = 0 et SIG est absent
-    uint8_t *buffer = malloc(5 + lmess); // code 1 + id 2 + lmess 2 + mess lmess
+    uint8_t lsig = 0;
+    uint8_t *buffer = malloc(5 + lmess + lsig); // code 1 + id 2 + lmess 1 + mess lmess + lsig 1 + sig lsig
     if(buffer == NULL) {
         return NULL;
     }
@@ -236,20 +237,22 @@ uint8_t* create_consensus_peer_message(size_t *length, uint16_t id, const uint8_
     uint16_t id_network = htons(id);
     memcpy(buffer + 1, &id_network, sizeof(uint16_t));
     
-    uint16_t lmess_network = htons(lmess);
-    memcpy(buffer + 3, &lmess_network, sizeof(uint16_t));
+    memcpy(buffer + 3, &lmess, sizeof(uint8_t));
     
-    memcpy(buffer + 5, mess, lmess);
+    memcpy(buffer + 4, mess, lmess);
+
+    buffer[4 + lmess] = lsig; //Position de lsig
     
-    *length = 5 + lmess;
+    *length = 4 + lmess;
     
     return buffer;
 }
 
 // Message code 2 envoyé par le superviseur Q aux pairs
-uint8_t* create_consensus_supervisor_message(size_t *length, uint16_t id, const uint8_t *mess, uint16_t lmess, uint16_t nb) {
+uint8_t* create_consensus_supervisor_message(size_t *length, uint16_t id, const uint8_t *mess, uint8_t lmess, uint16_t nb) {
     //Version sans sécurité, LSIG = 0 et SIG est absent
-    uint8_t *buffer = malloc(7 + lmess); // code 1 + id 2 + lmess 2 + mess lmess + nb 2
+    uint8_t lsig = 0;
+    uint8_t *buffer = malloc(7 + lmess); // code 1 + id 2 + lmess 1 + mess lmess + lsig 1 + sig lsig + nb 2
     if(buffer == NULL) {
         return NULL;
     }
@@ -259,15 +262,16 @@ uint8_t* create_consensus_supervisor_message(size_t *length, uint16_t id, const 
     uint16_t id_network = htons(id);
     memcpy(buffer + 1, &id_network, sizeof(uint16_t));
     
-    uint16_t lmess_network = htons(lmess);
-    memcpy(buffer + 3, &lmess_network, sizeof(uint16_t));
+    memcpy(buffer + 3, &lmess, sizeof(uint8_t));
     
-    memcpy(buffer + 5, mess, lmess);
+    memcpy(buffer + 4, mess, lmess);
+
+    buffer[4 + lmess] = lsig; //Position de lsig
     
     uint16_t network_nb = htons(nb);
-    memcpy(buffer+5+lmess,&network_nb,2);
+    memcpy(buffer + 5 + lmess + lsig, &network_nb, sizeof(uint16_t));
     
-    *length = 7 + lmess;
+    *length = 7 + lmess + lsig;
     
     return buffer;
 }
