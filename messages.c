@@ -10,29 +10,31 @@
 #define KEY_SIZE 113 
 
 //FONCTION INTERNE
-int simple_code(uint8_t *buffer, uint8_t code, size_t *length) {
-    if(!(code==3 || code==50)) {
-        return -1;
+    int simple_code(uint8_t *buffer, uint8_t code, size_t *length) {
+        if(!(code==3 || code==50)) {
+            return -1;
+        }
+        buffer[0] = code;
+        *length = 1;
+        return 0;
     }
-    buffer[0] = code;
-    *length = 1;
-    return 0;
-}
 
-int code_id_ip_port(uint8_t *buffer, uint16_t id, uint8_t code, size_t *length, const struct sockaddr_in6 *addr) {
-    if(!(code==4 || code==5 || code==7)) {
-        return -1;
+    int code_id_ip_port(uint8_t *buffer, uint16_t id, uint8_t code, size_t *length, const struct sockaddr_in6 *addr) {
+        if(!(code==4 || code==5 || code==7)) {
+            return -1;
+        }
+        buffer[0] = code;
+        
+        uint16_t id_network = htons(id);
+        memcpy(buffer + 1, &id_network, sizeof(uint16_t));
+        memcpy(buffer + 3, &(addr->sin6_addr), sizeof(struct in6_addr));
+        uint16_t port_network = addr->sin6_port;
+        memcpy(buffer + 19, &port_network, sizeof(uint16_t));
+        *length = 21;
+        return 0;
     }
-    buffer[0] = code;
-    
-    uint16_t id_network = htons(id);
-    memcpy(buffer + 1, &id_network, sizeof(uint16_t));
-    memcpy(buffer + 3, &(addr->sin6_addr), sizeof(struct in6_addr));
-    uint16_t port_network = addr->sin6_port;
-    memcpy(buffer + 19, &port_network, sizeof(uint16_t));
-    *length = 21;
-    return 0;
-}
+
+
 
 // Le message de demande de liaison un octet avec code 3
 uint8_t* create_join_request(size_t *length) {
@@ -57,6 +59,19 @@ uint8_t* create_response_id(size_t *length) {
         free(buffer);
         return NULL;
     }
+    return buffer;
+}
+
+uint8_t* create_response_newid(size_t *length,uint16_t id){
+    uint8_t *buffer = malloc(3); //code + id
+    if (buffer == NULL) {
+        return NULL;
+    }
+    memset(buffer,0,3);
+    buffer[0] = 51;
+    uint16_t id_network = htons(id);
+    memcpy(buffer + 1, &id_network, sizeof(uint16_t));
+    *length = 3;
     return buffer;
 }
 
@@ -95,7 +110,164 @@ uint8_t* create_info_message(size_t *length, uint8_t code, uint16_t id, const ui
     }
     
     memcpy(buffer + 21, key, KEY_SIZE);
-    *length = 21 + KEY_SIZE;
+    *length += KEY_SIZE;
+    
+    return buffer;
+}
+
+uint8_t* create_nb_mesage(size_t *length, uint16_t id, uint16_t nb, const struct sockaddr_in6 *addr){
+    
+    uint8_t *buffer = malloc(23);
+    if(buffer == NULL) {
+        return NULL;
+    }
+
+    memset(buffer, 0, 23);
+
+    if (code_id_ip_port(buffer, id,7, length, addr) < 0) {
+        free(buffer);
+        return NULL;
+    }
+    uint16_t network_nb = htons(nb);
+
+    memcpy(buffer+21,&network_nb,2);
+    *length+=2;
+
+    return buffer;
+}  
+
+uint8_t* create_selling_message(size_t *length,uint16_t code,uint16_t id,uint32_t numv, uint32_t prix){
+    
+    if(!(code==8 || code==9 || code==11 || code==12 || code ==14 || code==15)){
+        return NULL;
+    }
+
+    uint8_t *buffer = malloc(11);// code 1 + id 2 + numv 4 + prix 4
+    if(buffer == NULL) {
+        return NULL;
+    }
+
+    memset(buffer, 0, 11);
+
+    buffer[0] = code;
+    
+    uint16_t id_network = htons(id);
+    memcpy(buffer+1,&id_network,2);
+
+    uint32_t numv_network = htonl(numv);
+    memcpy(buffer+3,&numv_network,4);
+
+    uint32_t prix_network = htonl(prix);
+    memcpy(buffer+7,&prix_network,4);
+
+    *length = 11;
+    
+    return buffer;
+}
+
+uint8_t* create_quit(size_t *length,uint16_t id){
+    uint8_t *buffer = malloc(3); //code + id
+    if (buffer == NULL) {
+        return NULL;
+    }
+    memset(buffer,0,3);
+    buffer[0] = 13;
+    uint16_t id_network = htons(id);
+    memcpy(buffer + 1, &id_network, sizeof(uint16_t));
+    *length = 3;
+    return buffer;
+}
+
+// Message d'annulation de vente et de disparition du superviseur (code 16 ou 17)
+uint8_t* create_supervisor_disappearance(size_t *length, uint16_t id, uint32_t numv, uint8_t code) {
+    if(!(code==16 || code==17)){
+        return NULL;
+    }
+
+    uint8_t *buffer = malloc(7); // code 1 + id 2 + numv 4
+    if(buffer == NULL) {
+        return NULL;
+    }
+    
+    buffer[0] = code;
+    
+    uint16_t id_network = htons(id);
+    memcpy(buffer + 1, &id_network, sizeof(uint16_t));
+    
+    uint32_t numv_network = htonl(numv);
+    memcpy(buffer + 3, &numv_network, sizeof(uint32_t));
+    
+    *length = 7;
+    
+    return buffer;
+}
+
+// Message pour retirer des pairs disparus (code 18)
+uint8_t* create_peers_disappearance(size_t *length, uint16_t id, uint16_t nb) {
+    uint8_t *buffer = malloc(5); // code 1 + id 2 + nb 2
+    if(buffer == NULL) {
+        return NULL;
+    }
+    
+    buffer[0] = 18;
+    
+    uint16_t id_network = htons(id);
+    memcpy(buffer + 1, &id_network, sizeof(uint16_t));
+    
+    uint16_t network_nb = htons(nb);
+
+    memcpy(buffer+3,&network_nb,2);
+    
+    *length = 5;
+    
+    return buffer;
+}
+
+// Message code 1 envoyé par un pair P au superviseur Q
+uint8_t* create_consensus_peer_message(size_t *length, uint16_t id, const uint8_t *mess, uint16_t lmess) {
+    //Version sans sécurité, LSIG = 0 et SIG est absent
+    uint8_t *buffer = malloc(5 + lmess); // code 1 + id 2 + lmess 2 + mess lmess
+    if(buffer == NULL) {
+        return NULL;
+    }
+    
+    buffer[0] = 1; 
+    
+    uint16_t id_network = htons(id);
+    memcpy(buffer + 1, &id_network, sizeof(uint16_t));
+    
+    uint16_t lmess_network = htons(lmess);
+    memcpy(buffer + 3, &lmess_network, sizeof(uint16_t));
+    
+    memcpy(buffer + 5, mess, lmess);
+    
+    *length = 5 + lmess;
+    
+    return buffer;
+}
+
+// Message code 2 envoyé par le superviseur Q aux pairs
+uint8_t* create_consensus_supervisor_message(size_t *length, uint16_t id, const uint8_t *mess, uint16_t lmess, uint16_t nb) {
+    //Version sans sécurité, LSIG = 0 et SIG est absent
+    uint8_t *buffer = malloc(7 + lmess); // code 1 + id 2 + lmess 2 + mess lmess + nb 2
+    if(buffer == NULL) {
+        return NULL;
+    }
+    
+    buffer[0] = 2; // CODE = 2
+    
+    uint16_t id_network = htons(id);
+    memcpy(buffer + 1, &id_network, sizeof(uint16_t));
+    
+    uint16_t lmess_network = htons(lmess);
+    memcpy(buffer + 3, &lmess_network, sizeof(uint16_t));
+    
+    memcpy(buffer + 5, mess, lmess);
+    
+    uint16_t network_nb = htons(nb);
+    memcpy(buffer+5+lmess,&network_nb,2);
+    
+    *length = 7 + lmess;
     
     return buffer;
 }
