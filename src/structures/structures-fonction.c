@@ -67,10 +67,10 @@ int get_all_pairs(int nb, uint8_t *buffer, struct liste_pairs **liste_pairs){
  * @param buffer Le message initial avancé d'un octet (car le code est déjà en notre possession)
  */
 struct consensus *make_struct_consensus(int code, uint8_t *buffer){
-    struct consensus *res;
+    struct consensus *res = NULL;
     char *mess = NULL;
     char *sig = NULL;
-    struct consensus_pair *pair;
+    struct consensus_pair *pair = NULL;
     struct liste_pairs *liste_pairs = NULL;
 
     printf("CODE: %u\n", code);
@@ -180,8 +180,8 @@ int get_all_infos(int nb, uint8_t *buffer, struct liste_infos **liste_infos){
  * @param buffer Le message initial avancé d'un octet (car le code est déjà en notre possession)
  */
 struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffer){
-    struct rejoindre_enchere *res;
-    struct info *info;
+    struct rejoindre_enchere *res = NULL;
+    struct info *info = NULL;
     struct liste_infos *liste_infos = NULL;
 
     uint16_t id = 0;

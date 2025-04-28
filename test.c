@@ -4,7 +4,7 @@
 #include "include/structures/structures-message.h"
 #include <stdio.h>
 
-int main(int argc, char const *argv[]){
+int main(){
     size_t length = 0;
     struct sockaddr_in6 sa6 = {
         .sin6_family = AF_INET6,                             // Famille IPv6
