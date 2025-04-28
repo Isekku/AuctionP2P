@@ -7,7 +7,7 @@
 
 #include "../../include/structures/structures-message.h"
 
-/* Fonction d'affichage pour une structure consensus_pair */
+/** Fonction d'affichage pour une structure consensus_pair */
 void afficher_consensus_pair(struct consensus_pair *pair) {
     if(pair != NULL) {
         printf("Consensus Pair:\n");
@@ -16,7 +16,7 @@ void afficher_consensus_pair(struct consensus_pair *pair) {
     }
 }
 
-/* Fonction d'affichage pour une liste de consensus_pair (liste_pairs) */
+/** Fonction d'affichage pour une liste de consensus_pair (liste_pairs) */
 void afficher_liste_pairs(struct liste_pairs *liste) {
     while (liste != NULL) {
         afficher_consensus_pair(liste->pair);
@@ -24,7 +24,7 @@ void afficher_liste_pairs(struct liste_pairs *liste) {
     }
 }
 
-/* Fonction d'affichage pour une structure consensus */
+/** Fonction d'affichage pour une structure consensus */
 void afficher_consensus(struct consensus *cons) {
     if(cons != NULL) {
         printf("Consensus:\n");
@@ -35,7 +35,7 @@ void afficher_consensus(struct consensus *cons) {
     }
 }
 
-/* Fonction d'affichage pour une structure info */
+/** Fonction d'affichage pour une structure info */
 void afficher_info(struct info *inf) {
     if(inf != NULL) {
         printf("Info:\n");
@@ -54,7 +54,7 @@ void afficher_info(struct info *inf) {
     }
 }
 
-/* Fonction d'affichage pour une liste d'info (liste_infos) */
+/** Fonction d'affichage pour une liste d'info (liste_infos) */
 void afficher_liste_infos(struct liste_infos *liste) {
     while (liste != NULL) {
         afficher_info(liste->info);
@@ -62,7 +62,7 @@ void afficher_liste_infos(struct liste_infos *liste) {
     }
 }
 
-/* Fonction d'affichage pour une structure rejoindre_enchere */
+/** Fonction d'affichage pour une structure rejoindre_enchere */
 void afficher_rejoindre_enchere(struct rejoindre_enchere *rejoindre) {
     if(rejoindre != NULL) {
         printf("Rejoindre Enchère:\n");
@@ -72,7 +72,7 @@ void afficher_rejoindre_enchere(struct rejoindre_enchere *rejoindre) {
     }
 }
 
-/* Fonction d'affichage pour une liste d'ids (liste_ids) */
+/** Fonction d'affichage pour une liste d'ids (liste_ids) */
 void afficher_liste_ids(struct liste_ids *liste) {
     while (liste != NULL) {
         printf("  ID: %u\n", liste->id);
@@ -80,19 +80,19 @@ void afficher_liste_ids(struct liste_ids *liste) {
     }
 }
 
-/* Fonction d'affichage pour une structure enchere */
+/** Fonction d'affichage pour une structure enchere */
 void afficher_enchere(struct enchere *ench) {
-    if(ench != NULL) {
+    if (ench != NULL) {
         printf("Enchère:\n");
         printf("  ID: %u\n", ench->id);
-        printf("  Numéro: %u%u%u%u\n", ench->numero[0], ench->numero[1], ench->numero[2], ench->numero[3]);
-        printf("  Prix: %u%u%u%u\n", ench->prix[0], ench->prix[1], ench->prix[2], ench->prix[3]);
+        printf("  Numéro: %u\n", ench->numero);
+        printf("  Prix: %u\n", ench->prix);
         printf("  Liste des ids pairs:\n");
         afficher_liste_ids(ench->id_pairs);
     }
 }
 
-/* Fonction d'affichage pour une structure message */
+/** Fonction d'affichage pour une structure message */
 void afficher_message(struct message *msg) {
     if(msg != NULL) {
         printf("Message:\n");

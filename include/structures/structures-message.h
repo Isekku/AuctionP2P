@@ -27,7 +27,7 @@ struct info {
     uint16_t id;
     struct in6_addr *ip;
     uint16_t port;
-    char cle[KEY_SIZE];
+    char cle[KEY_SIZE+1];
 };
 
 struct liste_infos {
@@ -47,8 +47,8 @@ struct liste_ids {
 
 struct enchere{
     uint16_t id;
-    uint8_t numero[4];
-    uint8_t prix[4];
+    uint32_t numero;
+    uint32_t prix;
     struct liste_ids *id_pairs;
 };
 
@@ -75,10 +75,12 @@ void free_rejoindre_enchere(struct rejoindre_enchere *input);
 void free_liste_ids(struct liste_ids *input);
 void free_enchere(struct enchere *input);
 
+void free_contenu_message(contenu_message *input, int code);
 void free_message(struct message *input);
 
 /* Autres */
 int add_suivant_liste_pair(struct liste_pairs *pairs, uint16_t id, char *sig);
 int add_suivant_liste_info(struct liste_infos *infos, struct info *info);
+int add_suivant_liste_ids(struct liste_ids *ids, uint16_t id);
 
 #endif

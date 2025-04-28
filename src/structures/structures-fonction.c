@@ -8,7 +8,7 @@
 
 #include "../../include/structures/structures-message.h"
 
-/* Fonction permettant de convertir un uint8_t * en uint16_t. */
+/** Fonction permettant de convertir un uint8_t * en uint16_t. */
 uint16_t convert_to_uint16(uint8_t *input) {
     assert(input != NULL);
     
@@ -17,8 +17,17 @@ uint16_t convert_to_uint16(uint8_t *input) {
     return ntohs(result);
 }
 
+/** Fonction permettant de convertir un uint8_t * en uint32_t. */
+uint32_t convert_to_uint32(uint8_t *input) {
+    assert(input != NULL);
+    
+    uint32_t result;
+    memcpy(&result, input, sizeof(uint32_t));
+    return ntohl(result);
+}
+
 /**
- * Fonction permettant de récupérer toutes les paires qui sont sous la forme (id, lsig, sig)
+ * Fonction permettant de récupérer toutes les pairs qui sont sous la forme (id, lsig, sig)
  * 
  * @param nb Le nombre de pair à récupérer
  * @param buffer Pointeur vers où se trouve la première pair
@@ -59,8 +68,8 @@ int get_all_pairs(int nb, uint8_t *buffer, struct liste_pairs **liste_pairs){
  */
 struct consensus *make_struct_consensus(int code, uint8_t *buffer){
     struct consensus *res;
-    char *mess;
-    char *sig;
+    char *mess = NULL;
+    char *sig = NULL;
     struct consensus_pair *pair;
     struct liste_pairs *liste_pairs = NULL;
 
@@ -124,14 +133,20 @@ struct consensus *make_struct_consensus(int code, uint8_t *buffer){
         return NULL;
 }
 
+/**
+ * Fonction permettant de récupérer toutes les infos des pairs qui sont sous la forme (id, ip, port)
+ * 
+ * @param nb Le nombre d'info à récupérer
+ * @param buffer Pointeur vers où se trouve la première pair
+ * @param liste_pairs Un pointeur vers où sera stocké les pairs
+ */
 int get_all_infos(int nb, uint8_t *buffer, struct liste_infos **liste_infos){
     for(int i = 0; i < nb; i++){
         struct info *info;
 
-        uint16_t id;
+        uint16_t id = 0;
         struct in6_addr *ip;
-        uint16_t port;
-        char cle[KEY_SIZE];
+        uint16_t port = 0;
 
         if((info = malloc(sizeof(struct info *))) == NULL){
             perror("Erreur lors de l'allocation de la structure info");
@@ -146,30 +161,33 @@ int get_all_infos(int nb, uint8_t *buffer, struct liste_infos **liste_infos){
         id = convert_to_uint16(buffer);
         memcpy(ip, buffer+2, 16);
         port = convert_to_uint16(buffer + 2 + 16);
-        memcpy(cle, buffer+2+16+2, KEY_SIZE);
+        memcpy(info->cle, buffer+2+16+2, KEY_SIZE);
+        info->cle[KEY_SIZE] = '\0';
 
         info->id = id;
         info->ip = ip;
         info->port = port;
-        memcpy(info->cle, cle, sizeof(KEY_SIZE));
 
-        add_suivant_liste_info(*liste_infos, info);
+        if(add_suivant_liste_info(*liste_infos, info) == -1) return -1;
+        buffer += (2+16+2+KEY_SIZE);
     }
-
     return 0;
 }
 
+/**
+ * Fonction permettant de créer une structure rejoindre_enchere en fonction du code donné en paramètre.
+ * @param code Un entier valant 4 et 7 ou 51.
+ * @param buffer Le message initial avancé d'un octet (car le code est déjà en notre possession)
+ */
 struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffer){
     struct rejoindre_enchere *res;
     struct info *info;
     struct liste_infos *liste_infos = NULL;
 
-    uint16_t id;
-    struct in6_addr *ip;
-    uint16_t port;
-    char cle[KEY_SIZE];
-    uint16_t nb;
-
+    uint16_t id = 0;
+    struct in6_addr *ip = NULL;
+    uint16_t port = 0;
+    uint16_t nb = 0;
 
     if((res = malloc(sizeof (struct rejoindre_enchere *))) == NULL){
         perror("Erreur lors de l'allocation de la structure rejoindre_enchere");
@@ -188,23 +206,27 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
 
     id = convert_to_uint16(buffer);
     
-    memcpy(ip, buffer+2, 16); //On a fait +2 parce qu'on est après le ID et 16 parce que c'est la taille d'une adresse ip
+    if(code != 51){
+        memcpy(ip, buffer+2, 16); //On a fait +2 parce qu'on est après le ID et 16 parce que c'est la taille d'une adresse ip
 
-    port = convert_to_uint16(buffer+2+16);
+        port = convert_to_uint16(buffer+2+16);  
 
-    if(code == 5 || code == 6){
-        memcpy(cle, buffer+2+16+2, KEY_SIZE);
+        info->cle[0] = '\0';  
+        if(code == 5 || code == 6){
+            memcpy(info->cle, buffer+2+16+2, KEY_SIZE);
+            info->cle[KEY_SIZE] = '\0';
+        }
+
+        else if(code == 7){
+            nb = convert_to_uint16(buffer+2+16+2);
+            uint8_t *info_pairs = buffer+2+16+2+2;
+            if((get_all_infos(nb, info_pairs, &liste_infos)) == -1) goto error;
     }
-    else if(code == 7){
-        nb = convert_to_uint16(buffer+2+16+2);
-        uint8_t *info_pairs = buffer+2+16+2+2;
-        if((get_all_infos(nb, info_pairs, &liste_infos)) == -1) goto error;
     }
 
     info->id = id;
     info->ip = ip;
     info->port = port;
-    memcpy(info->cle, cle, sizeof(KEY_SIZE));
 
     res->info = info;
     res->info_pairs = liste_infos;
@@ -219,6 +241,68 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
         return NULL;
 }
 
+/**
+ * Fonction permettant de récupérer toutes les pairs d'id qui sont sous la forme (id)
+ * 
+ * @param nb Le nombre de pair à récupérer
+ * @param buffer Pointeur vers où se trouve la première pair
+ * @param liste_pairs Un pointeur vers où sera stocké les pairs
+ */
+int get_all_ids(int nb, uint8_t *buffer, struct liste_ids **liste_ids){
+    for(int i = 0; i < nb; i++){
+        uint16_t id;
+
+        id = convert_to_uint16(buffer);
+
+        if(add_suivant_liste_ids(*liste_ids, id) == -1) return -1;
+        buffer += 2;
+    }
+    return 0;
+}
+
+/**
+ * Fonction permettant de créer une structure enchere en fonction du code donné en paramètre.
+ * @param code Un entier valant entre 8 ou 18.
+ * @param buffer Le message initial avancé d'un octet (car le code est déjà en notre possession)
+ */
+struct enchere *make_struct_enchere(int code, uint8_t *buffer){
+    struct enchere *res;
+    struct liste_ids *pairs = NULL;
+
+    uint16_t id = 0;
+    uint32_t numv = 0;
+    uint32_t prix = 0;
+
+    if((res = malloc(sizeof(struct enchere *))) == NULL){
+        perror("Erreur lors de l'allocation de la structure enchère");
+        goto error;
+    }
+
+    id = convert_to_uint16(buffer);
+
+    if(code != 18 && code != 13){
+        numv = convert_to_uint32(buffer+2);
+        if(code != 16 && code != 17) prix = convert_to_uint32(buffer+2+4);
+    }
+    else if(code == 18){
+        uint16_t nb = convert_to_uint16(buffer+2); //Décalage de 2 dans le cas où code = 18 parce que c'est NB qui se trouve direct à côté.
+        uint8_t *pairs_list = buffer+2+2;
+        if((get_all_ids(nb, pairs_list, &pairs)) == -1) goto error;
+    }
+
+    res->id = id;
+    res->numero = numv;
+    res->prix = prix;
+    res->id_pairs = pairs;
+
+    return res;
+
+    error:
+        if(res != NULL) free_enchere(res);
+        if (pairs != NULL) free_liste_ids(pairs);
+        return NULL;
+}
+
 
 /**
  * Fonction permettant de choisir le contenu_message et de le remplir en fonction du code donné en paramètre
@@ -229,15 +313,15 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
 contenu_message *code_to_contenu_message(int code, uint8_t *buffer){
     assert(buffer != NULL);
     contenu_message *contenu = malloc(sizeof(contenu_message *));
-    if(contenu == NULL) return NULL;
+    if(contenu == NULL){
+        perror("Erreur lors de l'allocation de contenu_message");
+        return NULL;
+    }
 
     if(code == 1 || code == 2) contenu->consensus = make_struct_consensus(code, buffer);
-
-    else if(code == 3) return NULL;
-
-    else if((code >= 4 && code <= 7)) contenu->rejoindre_enchere = make_struct_rejoindre_enchere(code, buffer);
-
-    else if(code >= 8 && code <= 18) contenu->enchere = NULL;
+    else if(code == 3 || code == 50) return NULL;
+    else if((code >= 4 && code <= 7) || code == 51) contenu->rejoindre_enchere = make_struct_rejoindre_enchere(code, buffer);
+    else if(code >= 8 && code <= 18) contenu->enchere = make_struct_enchere(code, buffer);
 
     return contenu;
 }
@@ -257,7 +341,9 @@ struct message *reseau_to_structure(uint8_t *buffer){
 
     res = malloc(sizeof(uint8_t) + sizeof(contenu));
     if(res == NULL){
-        
+        perror("Erreur lors de l'allocation d'une struct message");
+        free_contenu_message(contenu, code);
+        return NULL;
     }
 
     res->code = code;

@@ -7,16 +7,24 @@
 
 #include "../../include/structures/structures-message.h"
 
+/* Structure concernant l'ajout d'élément dans les listes chaînés */
+
 int add_suivant_liste_pair(struct liste_pairs *pairs, uint16_t id, char *sig){
     if(pairs == NULL){
         pairs = malloc(sizeof(struct liste_pairs *));
-        if(pairs == NULL) return -1;
+        if(pairs == NULL){
+            perror("Erreu lors de l'allocation de la structure liste_pairs");
+            return -1;
+        }
+        memset(pairs, 0, sizeof(struct liste_pairs));
 
-        pairs->pair = malloc(sizeof(struct consensus_pair));
+        pairs->pair = malloc(sizeof(struct consensus_pair *));
         if(pairs->pair == NULL){
+            perror("Erreur lors de l'allocation de la structure consensus_pair");
             free(pairs);
             return -1;
         }
+        memset(pairs->pair, 0, sizeof(struct consensus_pair));
         pairs->pair->id = id;
         pairs->pair->sig = sig;
 
@@ -29,7 +37,11 @@ int add_suivant_liste_pair(struct liste_pairs *pairs, uint16_t id, char *sig){
 int add_suivant_liste_info(struct liste_infos *infos, struct info *info){
     if(infos == NULL){
         infos = malloc(sizeof(struct liste_infos *));
-        if(infos == NULL) return -1;
+        if(infos == NULL){
+            perror("Erreu lors de l'allocation de la structure liste_infos");
+            return -1;
+        }
+        memset(infos, 0, sizeof(struct info));
 
         infos->info = info;
         infos->suivant = NULL;
@@ -39,7 +51,24 @@ int add_suivant_liste_info(struct liste_infos *infos, struct info *info){
     else return add_suivant_liste_info(infos->suivant, info);
 }
 
-/* Structures concernant les consensus */
+int add_suivant_liste_ids(struct liste_ids *ids, uint16_t id){
+    if(ids == NULL){
+        ids = malloc(sizeof(struct liste_ids *));
+        if(ids == NULL){
+            perror("Erreur lors de l'allocation de la struct liste_ids");
+            return -1;
+        }
+        memset(ids, 0, sizeof(struct liste_ids));
+
+        ids->id = id;
+        ids->suivant = NULL;
+
+        return 0;
+    }
+    else return add_suivant_liste_ids(ids->suivant, id);
+}
+
+/* Structures concernant les consensus (free)*/
 
 void free_consensus_pair(struct consensus_pair *input){
     if(input != NULL){
@@ -65,7 +94,7 @@ void free_consensus(struct consensus *input){
     }
 }
 
-/* Structures concernant l'adhésion dans les enchères */
+/* Structures concernant l'adhésion dans les enchères (free)*/
 
 void free_liste_infos(struct liste_infos *input){
     if(input != NULL){
@@ -83,7 +112,7 @@ void free_rejoindre_enchere(struct rejoindre_enchere *input){
     }
 }
 
-/* Structures concernant les enchères */
+/* Structures concernant les enchères (free)*/
 
 void free_liste_ids(struct liste_ids *input){
     if(input != NULL){
@@ -99,13 +128,26 @@ void free_enchere(struct enchere *input){
     }
 }
 
-/* Structures représentant nos message */
+/* Structures représentant nos message (free)*/
+
+void free_contenu_message(contenu_message *input, int code){
+    if(code == 1 || code == 2){
+        free_consensus(input->consensus);
+    }
+
+    else if((code >= 4 && code <= 7) || code == 51){
+        free_rejoindre_enchere(input->rejoindre_enchere);
+    }
+
+    else if(code >= 8 && code <= 18){
+        free_enchere(input->enchere);
+    }
+    free(input);
+}
 
 void free_message(struct message *input){
     if(input != NULL){
-        if(input->code == 1 || input->code == 2) free_consensus((struct consensus *)input->message);
-        else if((input->code >= 3 && input->code <= 7) || input->code == 50 || input->code == 51) free_rejoindre_enchere((struct rejoindre_enchere *)input->message);
-        else if(input->code >= 8 && input->code <= 18) free_enchere((struct enchere *) input->message);
+        free(input->message);
         free(input);
     }
 }

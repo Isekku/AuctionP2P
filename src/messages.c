@@ -20,7 +20,7 @@
     }
 
     int code_id_ip_port(uint8_t *buffer, uint16_t id, uint8_t code, size_t *length, const struct sockaddr_in6 *addr) {
-        if(!(code==4 || code==5 || code==7)) {
+        if(!(code==4 || code==5 || code==6 || code==7)) {
             return -1;
         }
         buffer[0] = code;
@@ -138,7 +138,7 @@ uint8_t* create_nb_mesage(size_t *length, uint16_t id, uint16_t nb, const struct
 
 uint8_t* create_selling_message(size_t *length,uint16_t code,uint16_t id,uint32_t numv, uint32_t prix){
     
-    if(!(code==8 || code==9 || code==11 || code==12 || code ==14 ||code==15)){
+    if(!(code==8 || code==9 || code==10 || code==11 || code==12 || code ==14 ||code==15)){
         return NULL;
     }
 

@@ -3,7 +3,6 @@
 
 #include <stdint.h>
 
-
 struct message *reseau_to_structure(uint8_t *buffer);
 
 #endif
