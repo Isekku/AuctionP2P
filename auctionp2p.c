@@ -121,6 +121,11 @@ int main(int argc, char **argv){
         goto error;
     }
 
+    if((setsockopt(sock_liaison_send, IPPROTO_IPV6, IPV6_MULTICAST_LOOP, &no, sizeof(no))) < 0){
+        perror("Erreur lors de la désactivation de MULTICAST_LOOP");
+        goto error;
+    }
+
 
 /*Partie enchère*/
 
