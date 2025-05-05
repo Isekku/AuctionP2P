@@ -169,8 +169,10 @@ int main(int argc, char **argv){
                 goto error;
             }
             struct message *reponse = reseau_to_structure(buffer);
+            puts("Message reçu d'un nouveau pair !");
+            afficher_message(reponse);
             if(reponse -> code == 3){
-                if((nouveau_participant(sock_liaison_send, sock_liaison_recv, id, nouveau)) == -1){
+                if((nouveau_participant(sock_liaison_send, sock_liaison_recv, id, addr_perso, nouveau)) == -1){
                     goto error;
                 }
             }

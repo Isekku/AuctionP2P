@@ -83,24 +83,15 @@ int rejoindre_enchere(int sockfd_send, int sockfd_recv, struct sockaddr_in6 addr
         return -1;
 }
 
-int nouveau_participant(int sockfd_send, int sockfd_recv, int id, struct sockaddr_in6 addr){
-    struct sockaddr_in6 addr_nouv;
-    socklen_t nouv_len;
-    memset(&addr_nouv, 0, sizeof(addr_nouv));
-
+int nouveau_participant(int sockfd_send, int sockfd_recv, int id, struct sockaddr_in6 addr_perso, struct sockaddr_in6 addr_nouv){
     uint8_t mess_recv[BUFSIZE];
-    if(recvfrom(sockfd_recv, mess_recv, BUFSIZE, 0, (struct sockaddr * ) &addr_nouv, &nouv_len) < 0) goto error;
 
-    struct message *reponse = reseau_to_structure(mess_recv);
-    afficher_message(reponse);
-    if(reponse->code == 3){
-        size_t length;
-        uint8_t *mess = create_join_response(&length, id, &addr);
+    size_t length;
+    uint8_t *mess = create_join_response(&length, id, &addr_perso);
 
-        if((sendto(sockfd_send, mess, length, 0,(struct sockaddr *) &addr, sizeof(addr))) < 0){
-            perror("Erreur lors de l'envoi des informations au nouveau pair");
-            goto error;
-        }
+    if((sendto(sockfd_send, mess, length, 0,(struct sockaddr *) &addr_nouv, sizeof(addr_nouv))) < 0){
+        perror("Erreur lors de l'envoi des informations au nouveau pair");
+        goto error;
     }
 
     return 0;
