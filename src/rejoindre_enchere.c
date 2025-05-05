@@ -5,6 +5,9 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
+#include <sys/select.h> 
+#include <sys/time.h>  
+#include <unistd.h>   
 
 #include "../include/messages.h"
 #include "../include/structures/structures-affichage.h"
