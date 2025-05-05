@@ -35,48 +35,61 @@ struct liste_infos *reception_info(int sock, fd_set initial){
         return NULL;
 }
 
-int rejoindre_enchere(int sockfd, struct liste_infos **infos, int *id){
-    ssize_t length;
+int rejoindre_enchere(int sockfd_send, int sockfd_recv, struct sockaddr_in6 addr_liaison, struct liste_infos **infos, int *id){
+    puts("Envoie une demande pour rejoindre l'enchère");
+
+    size_t length;
     uint8_t *mess = create_join_request(&length);
 
-    if(sendto(sockfd, mess, length, 0, NULL, NULL) < 0){
+    if(sendto(sockfd_send, mess, length, 0, (struct sockaddr *) &addr_liaison, sizeof(addr_liaison)) < 0){
         perror("Erreur lors de l'envoi du message");
         goto error;
     }
 
+    puts("Message de code 3 envoyé !");
+
     fd_set initial, tempfds;
     FD_ZERO(&initial);
-    FD_SET(sockfd, &initial);
+    FD_ZERO(&tempfds);
+    FD_SET(sockfd_recv, &initial);
 
     struct timeval timeout;
-    timeout.tv_sec = 5;
-    timeout.tv_usec = 0;
 
     for(int i = 0; i < 3; i++){
+        printf("Tentative %d en cours...\n", i+1);
         tempfds = initial;
-        int ready = select(sockfd + 1, &tempfds, NULL, NULL, &timeout);
-        if(ready == -1) goto error;
-        else if(ready == 1){
-            if((*infos = reception_info(sockfd, initial)) == NULL) goto error;
-            return 1;
+        timeout.tv_sec = 5;
+        timeout.tv_usec = 0;
+
+        int ready = select(sockfd_recv + 1, &tempfds, NULL, NULL, &timeout);
+        if(ready == -1){
+            fprintf(stderr, "Erreur lors de la sélection des socket pour rejoindre enchère");
+            goto error;
+        }
+        else if(ready > 0){
+            if(FD_ISSET(sockfd_recv, &tempfds)){
+                if((*infos = reception_info(sockfd_recv, initial)) == NULL) goto error;
+                return 1;
+            }
         }
     }
 
+    printf("Pas de système d'enchère mis en place, donc mise en place d'un nouveau\n");
     *id = 1;
     return 2;
 
     error:
-        free_message(mess);
+        free(mess);
         return -1;
 }
 
-int nouveau_participant(int sockfd, int id, struct sockaddr_in6 addr){
+int nouveau_participant(int sockfd_send, int sockfd_recv, int id, struct sockaddr_in6 addr){
     struct sockaddr_in6 addr_nouv;
     socklen_t nouv_len;
     memset(&addr_nouv, 0, sizeof(addr_nouv));
 
     uint8_t mess_recv[BUFSIZE];
-    if(recvfrom(sockfd, mess_recv, BUFSIZE, 0, &addr_nouv, &nouv_len) < 0) goto error;
+    if(recvfrom(sockfd_recv, mess_recv, BUFSIZE, 0, (struct sockaddr * ) &addr_nouv, &nouv_len) < 0) goto error;
 
     struct message *reponse = reseau_to_structure(mess_recv);
     afficher_message(reponse);
@@ -84,7 +97,7 @@ int nouveau_participant(int sockfd, int id, struct sockaddr_in6 addr){
         size_t length;
         uint8_t *mess = create_join_response(&length, id, &addr);
 
-        if((sendto(sockfd, mess, length, 0, &addr, sizeof(addr))) < 0){
+        if((sendto(sockfd_send, mess, length, 0,(struct sockaddr *) &addr, sizeof(addr))) < 0){
             perror("Erreur lors de l'envoi des informations au nouveau pair");
             goto error;
         }

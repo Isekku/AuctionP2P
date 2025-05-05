@@ -100,7 +100,7 @@ void afficher_message(struct message *msg) {
         if(msg->code == 1 || msg->code == 2) {
             afficher_consensus(msg->message->consensus);
         }
-        else if((msg->code >= 3 && msg->code <= 7) || msg->code == 50 || msg->code == 51) {
+        else if((msg->code > 3 && msg->code <= 7) || msg->code == 50 || msg->code == 51) {
             afficher_rejoindre_enchere(msg->message->rejoindre_enchere);
         }
         else if(msg->code >= 8 && msg->code <= 18) {

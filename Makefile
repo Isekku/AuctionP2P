@@ -1,13 +1,14 @@
 # Nom de l'exécutable
-EXEC = test
+EXEC = auctionp2p
 
 # Dossiers
 SRC_DIR = src
 STRUCTURES_DIR = $(SRC_DIR)/structures
 
 # Fichiers sources
-SRC_FILES = test.c \
+SRC_FILES = auctionp2p.c \
             $(SRC_DIR)/messages.c \
+            $(SRC_DIR)/rejoindre_enchere.c \
             $(STRUCTURES_DIR)/structures-affichage.c \
             $(STRUCTURES_DIR)/structures-fonction.c \
             $(STRUCTURES_DIR)/structures-message.c
