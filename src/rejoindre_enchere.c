@@ -17,6 +17,7 @@
 #define BUFSIZE 1024
 
 struct liste_infos *reception_info(int sock, fd_set initial){
+    puts("Réception des infos des pairs");
     fd_set tempfds;
     struct liste_infos *info = NULL;
     do{
@@ -91,11 +92,13 @@ int nouveau_participant(int sockfd_send, int sockfd_recv, int id, struct sockadd
 
     size_t length;
     uint8_t *mess = create_join_response(&length, id, &addr_perso);
-
+    
     if((sendto(sockfd_send, mess, length, 0,(struct sockaddr *) &addr_nouv, sizeof(addr_nouv))) < 0){
         perror("Erreur lors de l'envoi des informations au nouveau pair");
         goto error;
     }
+
+    puts("Message avec information personnel envoyé avec succès !");
 
     return 0;
 
