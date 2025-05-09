@@ -16,11 +16,27 @@
 
 #define BUFSIZE 1024
 
+void print_adresse_2(struct sockaddr_in6 *addr){
+    char ip_str[INET6_ADDRSTRLEN];
+
+    if(inet_ntop(AF_INET6, &addr->sin6_addr, ip_str, sizeof(ip_str)) == NULL){
+        perror("Erreur lors de l'utilisation de inet_ntop");
+        return;
+    }
+
+    printf("Adresse IP : [%s], Port : %d\n", ip_str, ntohs(addr->sin6_port));
+}
+
 struct liste_infos *reception_info(int sock, fd_set initial){
     puts("Réception des infos des pairs");
     fd_set tempfds;
     struct liste_infos *info = NULL;
+    struct timeval timeout;
+
     do{
+        timeout.tv_sec = 3;
+        timeout.tv_usec = 0;
+
         uint8_t mess_recv[BUFSIZE];
         if(recvfrom(sock, mess_recv, BUFSIZE, 0, NULL, NULL) < 0) goto error;
         struct message *reponse = reseau_to_structure(mess_recv);
@@ -31,7 +47,7 @@ struct liste_infos *reception_info(int sock, fd_set initial){
         }
         tempfds = initial;
     }
-    while(select(sock+1, &tempfds, NULL, NULL, NULL));
+    while(select(sock+1, &tempfds, NULL, NULL, &timeout) > 0);
     return info;
 
     error:
@@ -39,13 +55,16 @@ struct liste_infos *reception_info(int sock, fd_set initial){
         return NULL;
 }
 
-int rejoindre_enchere(int sockfd_send, int sockfd_recv, struct sockaddr_in6 addr_liaison, struct liste_infos **infos, int *id){
+int rejoindre_enchere(int sock_perso, struct sockaddr_in6 addr_liaison, struct liste_infos **infos, int *id){
     puts("Envoie une demande pour rejoindre l'enchère");
 
     size_t length;
     uint8_t *mess = create_join_request(&length);
 
-    if(sendto(sockfd_send, mess, length, 0, (struct sockaddr *) &addr_liaison, sizeof(addr_liaison)) < 0){
+    printf("Envoie du message à : ");
+    print_adresse_2(&addr_liaison);
+    
+    if(sendto(sock_perso, mess, length, 0, (struct sockaddr *) &addr_liaison, sizeof(addr_liaison)) < 0){
         perror("Erreur lors de l'envoi du message");
         goto error;
     }
@@ -55,24 +74,24 @@ int rejoindre_enchere(int sockfd_send, int sockfd_recv, struct sockaddr_in6 addr
     fd_set initial, tempfds;
     FD_ZERO(&initial);
     FD_ZERO(&tempfds);
-    FD_SET(sockfd_recv, &initial);
+    FD_SET(sock_perso, &initial);
 
     struct timeval timeout;
 
     for(int i = 0; i < 3; i++){
         printf("Tentative %d en cours...\n", i+1);
         tempfds = initial;
-        timeout.tv_sec = 5;
+        timeout.tv_sec = 2;
         timeout.tv_usec = 0;
 
-        int ready = select(sockfd_recv + 1, &tempfds, NULL, NULL, &timeout);
+        int ready = select(sock_perso + 1, &tempfds, NULL, NULL, &timeout);
         if(ready == -1){
             fprintf(stderr, "Erreur lors de la sélection des socket pour rejoindre enchère");
             goto error;
         }
         else if(ready > 0){
-            if(FD_ISSET(sockfd_recv, &tempfds)){
-                if((*infos = reception_info(sockfd_recv, initial)) == NULL) goto error;
+            if(FD_ISSET(sock_perso, &tempfds)){
+                if((*infos = reception_info(sock_perso, initial)) == NULL) goto error;
                 return 1;
             }
         }
@@ -87,13 +106,12 @@ int rejoindre_enchere(int sockfd_send, int sockfd_recv, struct sockaddr_in6 addr
         return -1;
 }
 
-int nouveau_participant(int sockfd_send, int sockfd_recv, int id, struct sockaddr_in6 addr_perso, struct sockaddr_in6 addr_nouv){
-    uint8_t mess_recv[BUFSIZE];
+int nouveau_participant(int sock_perso, int id, struct sockaddr_in6 addr_perso, struct sockaddr_in6 nouveau){
 
     size_t length;
     uint8_t *mess = create_join_response(&length, id, &addr_perso);
     
-    if((sendto(sockfd_send, mess, length, 0,(struct sockaddr *) &addr_nouv, sizeof(addr_nouv))) < 0){
+    if((sendto(sock_perso, mess, length, 0,(struct sockaddr *) &nouveau, sizeof(nouveau))) < 0){
         perror("Erreur lors de l'envoi des informations au nouveau pair");
         goto error;
     }

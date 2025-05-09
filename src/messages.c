@@ -28,6 +28,7 @@
         uint16_t id_network = htons(id);
         memcpy(buffer + 1, &id_network, sizeof(uint16_t));
         memcpy(buffer + 3, &(addr->sin6_addr), sizeof(struct in6_addr));
+        
         uint16_t port_network = addr->sin6_port;
         memcpy(buffer + 19, &port_network, sizeof(uint16_t));
         *length = 21;

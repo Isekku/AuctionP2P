@@ -6,6 +6,8 @@
 #include <string.h>
 #include <netinet/in.h>
 
+#include <arpa/inet.h>
+
 #include "../../include/structures/structures-message.h"
 
 /** Fonction permettant de convertir un uint8_t * en uint16_t. */
@@ -221,7 +223,7 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
             nb = convert_to_uint16(buffer+2+16+2);
             uint8_t *info_pairs = buffer+2+16+2+2;
             if((get_all_infos(nb, info_pairs, &liste_infos)) == -1) goto error;
-    }
+        }
     }
 
     info->id = id;
