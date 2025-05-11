@@ -103,7 +103,7 @@ struct consensus *make_struct_consensus(int code, uint8_t *buffer){
     sig[lsig] = '\0';
     printf("SIG: %s\n", sig);
 
-    if((pair = malloc(sizeof(struct consensus_pair *))) == NULL){
+    if((pair = malloc(sizeof(struct consensus_pair))) == NULL){
         perror("Erreur lors de l'allocation du consensus_pair");
         goto error;
     }
@@ -150,11 +150,11 @@ int get_all_infos(int nb, uint8_t *buffer, struct liste_infos **liste_infos){
         struct in6_addr *ip;
         uint16_t port = 0;
 
-        if((info = malloc(sizeof(struct info *))) == NULL){
+        if((info = malloc(sizeof(struct info))) == NULL){
             perror("Erreur lors de l'allocation de la structure info");
             return -1;
         }
-        if((ip = malloc(sizeof(struct in6_addr *))) == NULL){
+        if((ip = malloc(sizeof(struct in6_addr))) == NULL){
             perror("Erreur lors de l'allocation de la structure in6_addr");
             free(info);
             return -1;
@@ -170,7 +170,7 @@ int get_all_infos(int nb, uint8_t *buffer, struct liste_infos **liste_infos){
         info->ip = *ip;
         info->port = port;
 
-        if(add_suivant_liste_info(*liste_infos, info) == -1) return -1;
+        if(add_suivant_liste_info(liste_infos, info) == -1) return -1;
         buffer += (2+16+2+KEY_SIZE);
     }
     return 0;
@@ -191,12 +191,12 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
     uint16_t port = 0;
     uint16_t nb = 0;
 
-    if((res = malloc(sizeof (struct rejoindre_enchere *))) == NULL){
+    if((res = malloc(sizeof (struct rejoindre_enchere))) == NULL){
         perror("Erreur lors de l'allocation de la structure rejoindre_enchere");
         goto error;
     }
 
-    if((info = malloc(sizeof(struct info *))) == NULL){
+    if((info = malloc(sizeof(struct info))) == NULL){
         perror("Erreur lors de l'allocation de la structure info");
         goto error;
     }
@@ -210,13 +210,6 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
     
     if(code != 51){
         memcpy(ip, buffer+2, 16); //On a fait +2 parce qu'on est après le ID et 16 parce que c'est la taille d'une adresse ip
-
-        char ip_str[INET6_ADDRSTRLEN];
-        if (inet_ntop(AF_INET6, ip, ip_str, sizeof(ip_str)) == NULL) {
-            perror("inet_ntop");
-        } else {
-            printf("Adresse IP reçue : %s\n", ip_str);
-        }
 
         port = convert_to_uint16(buffer+2+16);  
 
@@ -234,13 +227,7 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
     }
 
     info->id = id;
-    info->ip = *ip;
-    char ip_str2[INET6_ADDRSTRLEN];
-    if (inet_ntop(AF_INET6, &info->ip, ip_str2, sizeof(ip_str2)) == NULL) {
-        perror("inet_ntop");
-    } else {
-        printf("Adresse IP reçue 2: %s\n", ip_str2);
-    }
+    memcpy(&info->ip, ip, sizeof(info->ip));
     info->port = port;
 
     res->info = info;
@@ -288,7 +275,7 @@ struct enchere *make_struct_enchere(int code, uint8_t *buffer){
     uint32_t numv = 0;
     uint32_t prix = 0;
 
-    if((res = malloc(sizeof(struct enchere *))) == NULL){
+    if((res = malloc(sizeof(struct enchere))) == NULL){
         perror("Erreur lors de l'allocation de la structure enchère");
         goto error;
     }
@@ -327,7 +314,7 @@ struct enchere *make_struct_enchere(int code, uint8_t *buffer){
  */
 contenu_message *code_to_contenu_message(int code, uint8_t *buffer){
     assert(buffer != NULL);
-    contenu_message *contenu = malloc(sizeof(contenu_message *));
+    contenu_message *contenu = malloc(sizeof(contenu_message));
     if(contenu == NULL){
         perror("Erreur lors de l'allocation de contenu_message");
         return NULL;

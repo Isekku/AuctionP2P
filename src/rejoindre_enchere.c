@@ -29,7 +29,7 @@ void print_adresse_2(struct sockaddr_in6 *addr){
     printf("Adresse IP : [%s], Port : %d\n", ip_str, ntohs(addr->sin6_port));
 }
 
-int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso){
+int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso, struct liste_infos **infos){
     puts("Réception des infos des pairs");
 
     struct info *info = NULL;
@@ -41,6 +41,7 @@ int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso)
     
     if(reponse->code == 4){
         info = reponse->message->rejoindre_enchere->info;
+        add_suivant_liste_info(infos, info);
         return connexion_vers_client_present(id, key, info, addr_perso);
     }
     else return 1; //TODO : Gérer le cas où je reçois un code indésirable
@@ -62,7 +63,7 @@ int creer_nouveau_identifiant(struct liste_infos *infos, int nouv_id){
     else return verif_identifiant_unique(infos->suivant, nouv_id);
 }
 
-int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere *reponse, struct liste_infos *infos, int *id, struct sockaddr_in6 addr_perso){
+int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere *reponse, struct liste_infos **infos, int *id, struct sockaddr_in6 addr_perso){
     if(reponse == NULL){
         fprintf(stderr, "Mauvais code pour l'utilisation de cette fonction ou message invalide\n");
         return -1;
@@ -72,8 +73,8 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
     uint8_t *message = NULL;
     size_t length;
     
-    if(*id == reponse->info->id || verif_identifiant_unique(infos, reponse->info->id) == 0){
-        int newid = creer_nouveau_identifiant(infos, *id);
+    if(*id == reponse->info->id || verif_identifiant_unique(*infos, reponse->info->id) == 0){
+        int newid = creer_nouveau_identifiant(*infos, *id);
         message = create_response_newid(&length, newid);
         reponse->info->id = newid;
     }
@@ -93,7 +94,7 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
 
     puts("Message envoyé concernant l'identifiant du nouveau pair !");
 
-    struct liste_infos *temp = infos;
+    struct liste_infos *temp = *infos;
     struct sockaddr_in6 addr_nouv_pair;
     addr_nouv_pair.sin6_family = AF_INET6;
     addr_nouv_pair.sin6_port = reponse->info->port;
@@ -110,15 +111,14 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
     puts("Maintenant, je vais envoyé l'information de la nouvelle pair au autres");
 
     while(temp != NULL){
-        puts("Je devrais pas être là");
         int sock;
 
         struct sockaddr_in6 sock_addr = {0};
         sock_addr.sin6_family = AF_INET6;
-        sock_addr.sin6_port = temp->info->port;
+        sock_addr.sin6_port = htons(temp->info->port);
         sock_addr.sin6_addr = temp->info->ip;
 
-        if((sock = socket(PF_INET6, SOCK_DGRAM, 0)) < 0){
+        if((sock = socket(PF_INET6, SOCK_STREAM, 0)) < 0){
             perror("Erreur lors de la création de la socket en mode TCP");
             free(message);
             free(temp);
@@ -147,7 +147,14 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
         temp = temp->suivant;
     }
 
-    puts("J'ai fini d'envoyé mes messages");
+    puts("J'ai fini d'envoyé mes messages. J'ajoute la pair dans ma liste");
+    if(add_suivant_liste_info(infos, reponse->info) == -1){
+        fprintf(stderr, "Erreur lors de l'ajout d'une nouvelle pair dans la liste");
+        free(message);
+        close(sock_pair);
+        free(temp);
+        return -1;
+    }
 
     //TODO: FAIRE LA GESTION D'ENVOI D'INFORMATIONS DES AUTRES PAIRS
 
@@ -268,7 +275,7 @@ int rejoindre_enchere(int sock_perso, struct sockaddr_in6 addr_perso, struct soc
         }
         else if(ready > 0){
             if(FD_ISSET(sock_perso, &tempfds)){
-                if((reception_info(sock_perso, id, "Les sanglots longs des violons de l'automnes blessent mon coeur d'une longueur monotone", addr_perso)) == -1) goto error;
+                if((reception_info(sock_perso, id, "Les sanglots longs des violons de l'automnes blessent mon coeur d'une longueur monotone tout suffoquant blemme quand sonne l'heure je me souviens des jours anciens et je pleures :(", addr_perso, infos)) == -1) goto error;
                 puts("C'est bon, j'ai reçu l'information de Q.\n");
                 return 1;
             }

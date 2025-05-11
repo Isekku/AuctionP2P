@@ -32,6 +32,13 @@ int compare_sockaddr_in6(struct sockaddr_in6 *addr1, struct sockaddr_in6 *addr2)
     return 1;
 }
 
+void affiche_etat_courant(int id, struct liste_infos *infos){
+    puts("Affichage état courant :");
+    printf("ID : %d\n", id);
+    puts("Liste Infos :");
+    afficher_liste_infos(infos);
+}
+
 int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
     fd_set initial, tempfds;
     FD_ZERO(&initial);
@@ -49,6 +56,7 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
     tempfds = initial;
     
     while(1){
+        affiche_etat_courant(*id, *infos);
         puts("Je vérifie si on m'a envoyé un message...");
         int ready = select(max + 1, &tempfds, NULL, NULL, NULL);
         if(ready == -1) goto error;
@@ -101,12 +109,16 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
                     }
                     case 4: break; //C'est le message des autres pairs lorsqu'on voulait rejoindre l'enchère. Donc on ignore
                     case 5: {
-                        if((envoi_information_vers_nouveau_pair(sock_pair, reponse->message->rejoindre_enchere, *infos, id, addr_perso)) == -1) goto error;
+                        if((envoi_information_vers_nouveau_pair(sock_pair, reponse->message->rejoindre_enchere, infos, id, addr_perso)) == -1) goto error;
                         else break;
                     }
                     case 50:
                     case 51:
                     case 6: {
+                        puts("cas pas encore gérer");
+                        while(1);
+                    }
+                    case 7: {
                         printf("La réception de se message hors contexte n'est pas possible (code : %d)\n", reponse->code);
                         goto error;
                     }

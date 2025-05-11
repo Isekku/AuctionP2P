@@ -18,7 +18,7 @@ int add_suivant_liste_pair(struct liste_pairs *pairs, uint16_t id, char *sig){
         }
         memset(pairs, 0, sizeof(struct liste_pairs));
 
-        pairs->pair = malloc(sizeof(struct consensus_pair *));
+        pairs->pair = malloc(sizeof(struct consensus_pair));
         if(pairs->pair == NULL){
             perror("Erreur lors de l'allocation de la structure consensus_pair");
             free(pairs);
@@ -34,21 +34,21 @@ int add_suivant_liste_pair(struct liste_pairs *pairs, uint16_t id, char *sig){
     else return add_suivant_liste_pair(pairs->suivant, id, sig);
 }
 
-int add_suivant_liste_info(struct liste_infos *infos, struct info *info){
-    if(infos == NULL){
-        infos = malloc(sizeof(struct liste_infos *));
+int add_suivant_liste_info(struct liste_infos **infos, struct info *info){
+    if(*infos == NULL){
+        *infos = malloc(sizeof(struct liste_infos));
         if(infos == NULL){
             perror("Erreu lors de l'allocation de la structure liste_infos");
             return -1;
         }
-        memset(infos, 0, sizeof(struct info));
+        memset(*infos, 0, sizeof(struct info));
 
-        infos->info = info;
-        infos->suivant = NULL;
+        (*infos)->info = info;
+        (*infos)->suivant = NULL;
 
         return 0;
     }
-    else return add_suivant_liste_info(infos->suivant, info);
+    else return add_suivant_liste_info(&(*infos)->suivant, info);
 }
 
 int add_suivant_liste_ids(struct liste_ids *ids, uint16_t id){

@@ -102,7 +102,7 @@ uint8_t* create_info_message(size_t *length, uint8_t code, uint16_t id, const ui
     if(buffer == NULL) {
         return NULL;
     }
-    
+  
     memset(buffer, 0, 21 + KEY_SIZE);
     
     if (code_id_ip_port(buffer, id, code, length, addr) < 0) {
