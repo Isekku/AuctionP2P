@@ -167,7 +167,7 @@ int get_all_infos(int nb, uint8_t *buffer, struct liste_infos **liste_infos){
         info->cle[KEY_SIZE] = '\0';
 
         info->id = id;
-        info->ip = ip;
+        info->ip = *ip;
         info->port = port;
 
         if(add_suivant_liste_info(*liste_infos, info) == -1) return -1;
@@ -201,7 +201,7 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
         goto error;
     }
 
-    if((ip = malloc(sizeof(struct in6_addr *))) == NULL){
+    if((ip = malloc(sizeof(struct in6_addr))) == NULL){
         perror("Erreur lors de l'allocation de la structure in6_addr");
         goto error;
     }
@@ -210,6 +210,13 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
     
     if(code != 51){
         memcpy(ip, buffer+2, 16); //On a fait +2 parce qu'on est après le ID et 16 parce que c'est la taille d'une adresse ip
+
+        char ip_str[INET6_ADDRSTRLEN];
+        if (inet_ntop(AF_INET6, ip, ip_str, sizeof(ip_str)) == NULL) {
+            perror("inet_ntop");
+        } else {
+            printf("Adresse IP reçue : %s\n", ip_str);
+        }
 
         port = convert_to_uint16(buffer+2+16);  
 
@@ -227,7 +234,13 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
     }
 
     info->id = id;
-    info->ip = ip;
+    info->ip = *ip;
+    char ip_str2[INET6_ADDRSTRLEN];
+    if (inet_ntop(AF_INET6, &info->ip, ip_str2, sizeof(ip_str2)) == NULL) {
+        perror("inet_ntop");
+    } else {
+        printf("Adresse IP reçue 2: %s\n", ip_str2);
+    }
     info->port = port;
 
     res->info = info;

@@ -42,7 +42,7 @@ void afficher_info(struct info *inf) {
         printf("  ID: %u\n", inf->id);
 
         char ip_str[INET6_ADDRSTRLEN];
-        if (inet_ntop(AF_INET6, inf->ip, ip_str, sizeof(ip_str)) != NULL) {
+        if (inet_ntop(AF_INET6, &inf->ip, ip_str, sizeof(ip_str)) != NULL) {
             printf("  IP: %s\n", ip_str); 
         } else {
             printf("  IP: erreur lors de la conversion\n");
@@ -100,7 +100,7 @@ void afficher_message(struct message *msg) {
         if(msg->code == 1 || msg->code == 2) {
             afficher_consensus(msg->message->consensus);
         }
-        else if((msg->code > 3 && msg->code <= 7) || msg->code == 50 || msg->code == 51) {
+        else if((msg->code > 3 && msg->code <= 7) || msg->code == 51) {
             afficher_rejoindre_enchere(msg->message->rejoindre_enchere);
         }
         else if(msg->code >= 8 && msg->code <= 18) {

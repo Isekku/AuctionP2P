@@ -7,6 +7,7 @@ STRUCTURES_DIR = $(SRC_DIR)/structures
 
 # Fichiers sources
 SRC_FILES = auctionp2p.c \
+            $(SRC_DIR)/gestion_code.c \
             $(SRC_DIR)/messages.c \
             $(SRC_DIR)/rejoindre_enchere.c \
             $(STRUCTURES_DIR)/structures-affichage.c \

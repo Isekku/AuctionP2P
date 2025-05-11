@@ -7,7 +7,7 @@
 #include <net/if.h>
 #include "../include/messages.h"
 
-#define KEY_SIZE 113 
+#define KEY_SIZE 113
 
 //FONCTION INTERNE
     int simple_code(uint8_t *buffer, uint8_t code, size_t *length) {

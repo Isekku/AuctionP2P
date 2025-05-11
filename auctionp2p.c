@@ -13,6 +13,8 @@
 #include "include/structures/structures-fonctions.h"
 #include "include/structures/structures-message.h"
 
+#include "include/gestion_code.h"
+
 #define BUF_SIZE 1024
 
 void print_adresse(struct sockaddr_in6 *addr){
@@ -27,34 +29,28 @@ void print_adresse(struct sockaddr_in6 *addr){
 }
 
 /**
- * Fonction permettant de comparer deux struct sockaddr_in6 et renvoie 1 s'ils sont égaux.
- */
-int compare_sockaddr_in6(struct sockaddr_in6 *addr1, struct sockaddr_in6 *addr2) {
-    if (memcmp(&addr1->sin6_addr, &addr2->sin6_addr, sizeof(struct in6_addr)) != 0) {
-        return 0; 
-    }
-
-    if (addr1->sin6_port != addr2->sin6_port) {
-        return 0;
-    }
-
-    return 1;
-}
-
-/**
  * Fonction permettant la création d'une socket avec une ip (optionnel), un port et une adresse multicast (optionnel) fourni en argument.
  * @param ip Une adresse ip (optionnel) fourni en chaîne de caractère ou rien si on préfère in6addr_any.
  * @param port Port voulu pour la socket.
  * @param isMulticast Un entier permettant de savoir si la socket représente une adresse multicast.
  * @param current_addr Pointeur vers où sera stocké la structure sockaddr_in6 créer par la fonction si non null
+ * @param isTCP Un entier permettant de savoir si la socket doit être en mode TCP ou non
  * @return -1 si le processus s'est mal passé ou la socket sinon.
  */
-int create_socket(char *ip, uint16_t port, int isMulticast, struct sockaddr_in6 *current_addr){
+int create_socket(char *ip, uint16_t port, int isMulticast, struct sockaddr_in6 *current_addr, int isTCP){
     int sock;
 
-    if((sock = socket(AF_INET6, SOCK_DGRAM, 0)) < 0){
-        perror("Erreur lors de la création de la socket");
-        return -1;
+    if(!isTCP){
+        if((sock = socket(PF_INET6, SOCK_DGRAM, 0)) < 0){
+            perror("Erreur lors de la création de la socket en UDP");
+            return -1;
+        }
+    }
+    else{
+        if((sock = socket(PF_INET6, SOCK_STREAM, 0)) < 0){
+            perror("Erreur lors de la création de la socket en TCP");
+            return -1;
+        }
     }
 
     struct sockaddr_in6 addr;
@@ -90,6 +86,13 @@ int create_socket(char *ip, uint16_t port, int isMulticast, struct sockaddr_in6 
         goto error;
     }
 
+    if(isTCP){
+        if(listen(sock, 0) < 0){
+            perror("Erreur lors du listen en mode TCP (ou sécurisé)");
+            goto error;
+        }
+    }
+
     if(current_addr != NULL) *current_addr = addr;
 
     if(isMulticast){
@@ -119,15 +122,15 @@ int create_socket(char *ip, uint16_t port, int isMulticast, struct sockaddr_in6 
 
 
 int main(int argc, char **argv){
-     if(argc != 7){
-        fprintf(stderr, "Usage: %s <adresse_personnelle> <port_personnel> <addresse_liaison> <port_liaison> <adresse_enchere> <port_enchere>", argv[0]);
+     if(argc != 8){
+        fprintf(stderr, "Usage: %s <adresse_personnelle> <port_personnel> <addresse_liaison> <port_liaison> <adresse_enchere> <port_enchere> <id_souhaité>", argv[0]);
         return EXIT_FAILURE;
     }
 
-    int id;
-    uint8_t buffer[BUF_SIZE];
+    int id = atoi(argv[7]);
 
-    int sock_perso = -1;
+    int sock_perso_udp = -1;
+    int sock_perso_tcp = -1;
     struct sockaddr_in6 addr_perso;
 
     int sock_liaison = -1;
@@ -136,42 +139,31 @@ int main(int argc, char **argv){
     int sock_enchere = -1;
     struct sockaddr_in6 addr_enchere;
 
-    if((sock_perso = create_socket(argv[1], atoi(argv[2]), 0, &addr_perso)) == -1) goto error;
+    struct liste_infos *info_pairs = NULL;
+
+    if((sock_perso_udp = create_socket(argv[1], atoi(argv[2]), 0, &addr_perso, 0)) == -1) goto error;
+    printf("Socket perso udp (%d) avec adresse : ", sock_perso_udp);
+    print_adresse(&addr_perso);
+    if((sock_perso_tcp = create_socket(argv[1], atoi(argv[2]), 0, &addr_perso, 1)) == -1) goto error;
+    printf("Socket perso tcp (%d) avec adresse : ", sock_perso_tcp);
     print_adresse(&addr_perso);
 
-    if((sock_liaison = create_socket(argv[3], atoi(argv[4]), 1, &addr_liaison)) == -1) goto error;
+    if((sock_liaison = create_socket(argv[3], atoi(argv[4]), 1, &addr_liaison, 0)) == -1) goto error;
+    printf("Socket liaison (%d) avec adresse : ", sock_liaison);
     print_adresse(&addr_liaison);
 
-    if((sock_enchere = create_socket(argv[5], atoi(argv[6]), 1, &addr_enchere)) == -1) goto error;
+    if((sock_enchere = create_socket(argv[5], atoi(argv[6]), 1, &addr_enchere, 0)) == -1) goto error;
+    printf("Socket enchère (%d) avec adresse : ", sock_enchere);
     print_adresse(&addr_enchere);
 
-    struct liste_infos *infos = NULL;
-    int join = rejoindre_enchere(sock_perso, addr_liaison, &infos, &id);
+    int join = rejoindre_enchere(sock_perso_udp, addr_perso, addr_liaison, &info_pairs, &id);
     if(join == -1) goto error;
-    else{
-        while(1){
-            puts("En attente de nouveau pairs");
-            struct sockaddr_in6 nouveau;
-            socklen_t nouveau_len = sizeof(nouveau);
 
-            if((recvfrom(sock_liaison, buffer, BUF_SIZE, 0, (struct sockaddr *) &nouveau, &nouveau_len)) < 0){
-                perror("Erreur lors de la réception d'un message d'un nouveau pair dans la liaison");
-                goto error;
-            }
-
-            if(compare_sockaddr_in6(&addr_perso, &nouveau)) continue;
-
-            struct message *reponse = reseau_to_structure(buffer);
-            if(reponse -> code == 3){
-                if((nouveau_participant(sock_perso, id, addr_perso, nouveau)) == -1){
-                    goto error;
-                }
-            }
-        }
-    }
+    else gestion_message(&id, &info_pairs, sock_perso_udp, sock_perso_tcp, addr_perso, sock_liaison, addr_liaison, sock_enchere, addr_enchere);
 
     error:
-        if(sock_perso != -1) close(sock_perso);
+        if(sock_perso_udp != -1) close(sock_perso_udp);
+        if(sock_perso_tcp != -1) close(sock_perso_tcp);
         if(sock_liaison != -1) close(sock_liaison);
         if(sock_enchere != -1) close(sock_enchere);
 }   

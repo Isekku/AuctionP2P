@@ -1,0 +1,122 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <sys/select.h> 
+#include <sys/time.h>  
+#include <unistd.h>   
+
+#include "../include/messages.h"
+#include "../include/rejoindre_enchere.h"
+#include "../include/structures/structures-affichage.h"
+#include "../include/structures/structures-fonctions.h"
+#include "../include/structures/structures-message.h"
+
+#define BUFSIZE 1024
+
+/**
+ * Fonction permettant de comparer deux struct sockaddr_in6 et renvoie 1 s'ils sont égaux.
+ */
+int compare_sockaddr_in6(struct sockaddr_in6 *addr1, struct sockaddr_in6 *addr2) {
+    if (memcmp(&addr1->sin6_addr, &addr2->sin6_addr, sizeof(struct in6_addr)) != 0) {
+        return 0; 
+    }
+
+    if (addr1->sin6_port != addr2->sin6_port) {
+        return 0;
+    }
+
+    return 1;
+}
+
+int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
+    fd_set initial, tempfds;
+    FD_ZERO(&initial);
+    
+    FD_SET(sock_perso_tcp, &initial);
+    FD_SET(sock_perso_udp, &initial);
+    FD_SET(sock_liaison, &initial);
+    FD_SET(sock_enchere, &initial);
+
+    int max = sock_perso_tcp;
+    if (sock_perso_udp > max) max = sock_perso_udp;
+    if (sock_liaison > max) max = sock_liaison;
+    if (sock_enchere > max) max = sock_enchere;
+
+    tempfds = initial;
+    
+    while(1){
+        puts("Je vérifie si on m'a envoyé un message...");
+        int ready = select(max + 1, &tempfds, NULL, NULL, NULL);
+        if(ready == -1) goto error;
+        else if(ready == 0) {
+            puts("select à échoué à sa tâche :(");
+            continue;
+        } //TODO : Gérer peut être ce cas avec un protocole à suivre
+
+        for(int sock = 0; sock < max+1; sock++){
+            if(FD_ISSET(sock, &tempfds)){
+                uint8_t mess_recv[BUFSIZE];
+                struct sockaddr_in6 addr_pair;
+                socklen_t addr_pair_len = sizeof(addr_pair);
+
+                int sock_pair; //Cas TCP
+
+                printf("Message détecté de la socket %d !\n", sock);
+
+                if(sock == sock_perso_tcp){
+                    sock_pair = accept(sock, NULL, NULL);
+                    if(recv(sock_pair, mess_recv, BUFSIZE, 0) < 0){
+                        perror("Erreur lors de la réception du message sur socket TCP");
+                        goto error;
+                    }
+                }
+                else {
+                    if(recvfrom(sock, mess_recv, BUFSIZE, 0,(struct sockaddr *) &addr_pair, &addr_pair_len) < 0){
+                        perror("Erreur lors de la réception du message sur les socket UDP");
+                        goto error;
+                    }
+                }
+
+                if(compare_sockaddr_in6(&addr_perso, &addr_pair) == 1){
+                    puts("Ah merde, c'est moi...");
+                    continue;
+                }
+                
+                struct message *reponse = reseau_to_structure(mess_recv);
+                if(reponse == NULL){
+                    fprintf(stderr, "Erreur lors de la conversion du message réseau en structure\n");
+                    goto error;
+                }
+
+                switch(reponse->code){
+                    case 1: break;
+                    case 2: break;
+                    case 3: {
+                        if((nouveau_participant(sock_perso_udp, *id, addr_perso, addr_pair)) == -1) goto error;
+                        else break;
+                    }
+                    case 4: break; //C'est le message des autres pairs lorsqu'on voulait rejoindre l'enchère. Donc on ignore
+                    case 5: {
+                        if((envoi_information_vers_nouveau_pair(sock_pair, reponse->message->rejoindre_enchere, *infos, id, addr_perso)) == -1) goto error;
+                        else break;
+                    }
+                    case 50:
+                    case 51:
+                    case 6: {
+                        printf("La réception de se message hors contexte n'est pas possible (code : %d)\n", reponse->code);
+                        goto error;
+                    }
+                }
+            }
+        }
+
+        tempfds = initial;
+    }
+
+    error:
+        return -1;
+}

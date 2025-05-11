@@ -25,7 +25,7 @@ struct consensus {
 
 struct info {
     uint16_t id;
-    struct in6_addr *ip;
+    struct in6_addr ip;
     uint16_t port;
     char cle[KEY_SIZE+1];
 };
