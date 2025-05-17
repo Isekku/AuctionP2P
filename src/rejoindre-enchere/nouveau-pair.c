@@ -7,7 +7,8 @@
 #include <sys/socket.h>
 #include <sys/select.h> 
 #include <sys/time.h>  
-#include <unistd.h>   
+#include <unistd.h>
+#include <net/if.h>
 
 #include "../../include/messages.h"
 #include "../../include/structures/structures-affichage.h"
@@ -16,15 +17,23 @@
 
 #define BUFSIZE 1024
 
-#define START_PORT 5000
-#define MAX_PORT 5100
+#define START_PORT 7002
+#define MAX_PORT 7100
 
+/**
+ * Fonction permettant de créer une socket (qui représentera la socket enchère) en activant l'abonnement au multicast.
+ * @param sock_enchere Adresse d'où sera stocké la socket abonné au groupe multicast d'enchère.
+ * @param addr_enchere Adresse d'une structure sockaddr_in6 où sera stocké l'adresse IP et le port de l'adresse enchère.
+ * 
+ * @return -1 en cas d'erreurs. 1 sinon.
+ */
 int create_socket_enchere(int *sock_enchere,struct sockaddr_in6 *addr_enchere){
-    if((*sock_enchere = socket(PF_INET6, SOCK_STREAM, 0)) < 0){
+    if((*sock_enchere = socket(PF_INET6, SOCK_DGRAM, 0)) < 0){
         perror("Erreur lors de la création de la socket en TCP");
         return -1;
     }
 
+    int optval = 1;
     int port = START_PORT;
 
     struct sockaddr_in6 addr;
@@ -32,14 +41,6 @@ int create_socket_enchere(int *sock_enchere,struct sockaddr_in6 *addr_enchere){
     addr.sin6_family = AF_INET6;
     inet_pton(AF_INET6, "ff16::1", &addr.sin6_addr);
 
-    while(port < MAX_PORT){
-        addr.sin6_port = htons(port);
-        if(bind(*sock_enchere, (struct sockaddr *) &addr, sizeof(addr)) == 0) break;
-        port++;
-        if(port == MAX_PORT + 1) goto error;
-    }
-
-    int optval = 1;
     if (setsockopt(*sock_enchere, SOL_SOCKET, SO_REUSEADDR, &optval, sizeof(optval)) < 0) {
         perror("Erreur lors de setsockopt SO_REUSEADDR");
         goto error;
@@ -51,6 +52,13 @@ int create_socket_enchere(int *sock_enchere,struct sockaddr_in6 *addr_enchere){
         goto error;
     }
     #endif
+
+    while(port < MAX_PORT){
+        addr.sin6_port = htons(port);
+        if(bind(*sock_enchere, (struct sockaddr *) &addr, sizeof(addr)) == 0) break;
+        port++;
+        if(port == MAX_PORT + 1) goto error;
+    }
 
     struct ipv6_mreq mreq;
     if(inet_pton(AF_INET6, "ff16::1", &mreq.ipv6mr_multiaddr) == 0){
@@ -65,12 +73,15 @@ int create_socket_enchere(int *sock_enchere,struct sockaddr_in6 *addr_enchere){
     }
 
     *addr_enchere = addr;
+    printf("Socket enchère (%d) avec adresse : Adresse IP : [ff16::1], Port : %d\n", *sock_enchere, port);
+
+    return 1;
     
     error:
         return -1;
 }
 
-int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso, struct liste_infos **info_pairs_liste){
+int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso, struct liste_infos **info_pairs_liste, int *sock_enchere, struct sockaddr_in6 *addr_enchere){
     
     //Je lui transmet mes informations et l'identifiant que j'aimerais avoir
     int sock_tcp = -1;
@@ -129,20 +140,61 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
 
     //En attente de la réception des autres pairs.
     memset(&buffer, 0, sizeof(buffer));
-    if(recv(sock_tcp, buffer, BUFSIZE, 0) < 0){
+    int nb;
+    if((nb = recv(sock_tcp, buffer, BUFSIZE, 0)) < 0){
         perror("Erreur lors de la réception du message de tous les pairs");
         goto error;
     }
 
     reponse = reseau_to_structure(buffer);
-    afficher_message(reponse);
-
+    
     if(reponse == NULL){
         fprintf(stderr, "Erreur lors de la réception d'un message réseau\n");
         goto error;
     }
-    if(reponse->code == 7){
+    else if(reponse->code == 7){
         *info_pairs_liste = reponse->message->rejoindre_enchere->info_pairs;
+
+        struct sockaddr_in6 addr = {0};
+        addr.sin6_family = AF_INET6;
+        addr.sin6_port = htons(reponse->message->rejoindre_enchere->info->port);
+        addr.sin6_addr = in6addr_any;
+
+        if((*sock_enchere = socket(AF_INET6, SOCK_DGRAM, 0)) < 0){
+            perror("Erreur lors de la création de la socket enchère");
+            goto error;
+        }
+
+        int optval = 1;
+        if(setsockopt(*sock_enchere, SOL_SOCKET, SO_REUSEADDR, &optval, sizeof(optval)) < 0){
+            perror("setsockopt SO_REUSEADDR");
+            goto error;
+        }
+        #ifdef SO_REUSEPORT
+        if(setsockopt(*sock_enchere, SOL_SOCKET, SO_REUSEPORT, &optval, sizeof(optval)) < 0){
+            perror("setsockopt SO_REUSEPORT");
+            goto error;
+        }
+        #endif
+
+        if((bind(*sock_enchere, (struct sockaddr *) &addr, sizeof(addr))) < 0){
+            perror("Erreur lors du bind de la socket enchère");
+            goto error;
+        }
+
+        struct ipv6_mreq mreq;
+        inet_pton(AF_INET6, "ff16::1", &mreq.ipv6mr_multiaddr);
+        mreq.ipv6mr_interface = if_nametoindex("lo0");
+
+        if (setsockopt(*sock_enchere, IPPROTO_IPV6, IPV6_JOIN_GROUP, &mreq, sizeof(mreq)) < 0) {
+            perror("Erreur lors de l'adhésion au groupe multicast de l'enchère");
+            goto error;
+        }
+
+        addr.sin6_addr = reponse->message->rejoindre_enchere->info->ip;
+        *addr_enchere = addr;
+
+        printf("Socket enchère (%d) avec adresse : Adresse IP : [ff16::1], Port : %d\n", *sock_enchere, ntohs(addr_enchere->sin6_port));
     }
     else{
         fprintf(stderr, "J'ai reçu un code non voulu ! : %d\n", reponse->code);
@@ -151,6 +203,7 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
 
     free(message);
     free_message(reponse);
+    send(sock_tcp, "ACK", 3, 0);
     close(sock_tcp);
     return 1;
 
@@ -165,17 +218,20 @@ int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso,
     //Réception des infos des pairs
 
     struct info *info = NULL;
+    struct message *reponse = NULL;
     uint8_t mess_recv[BUFSIZE];
 
     //Sélectionne qu'une seule pairs
     if(recvfrom(sock, mess_recv, BUFSIZE, 0, NULL, NULL) < 0) goto error;
-    struct message *reponse = reseau_to_structure(mess_recv);
+    reponse = reseau_to_structure(mess_recv);
 
     if(reponse->code == 4){
         info = reponse->message->rejoindre_enchere->info;
-        if(connexion_vers_client_present(id, key, info, addr_perso, infos) == -1) goto error;
+        if(connexion_vers_client_present(id, key, info, addr_perso, infos, sock_enchere, addr_enchere) == -1) goto error;
     }
     else return -1; //TODO : Gérer le cas où je reçois un code indésirable
+
+    return 1;
 
     error:
         if(reponse != NULL) free_message(reponse);

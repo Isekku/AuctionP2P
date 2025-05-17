@@ -8,7 +8,10 @@
 #include <net/if.h>
 
 #include "include/messages.h"
-#include "include/rejoindre_enchere.h"
+
+#include "include/rejoindre-enchere/nouveau-pair.h"
+#include "include/rejoindre-enchere/pair-deja-present.h"
+
 #include "include/structures/structures-affichage.h"
 #include "include/structures/structures-fonctions.h"
 #include "include/structures/structures-message.h"
@@ -153,7 +156,7 @@ int main(int argc, char **argv){
     printf("Socket liaison (%d) avec adresse : ", sock_liaison);
     print_adresse(&addr_liaison);
 
-    int join = rejoindre_enchere(sock_perso_udp, addr_perso, addr_liaison, &info_pairs, &id);
+    int join = rejoindre_enchere(sock_perso_udp, addr_perso, addr_liaison, &info_pairs, &id, &sock_enchere, &addr_enchere);
     if(join == -1) goto error;
 
     else gestion_message(&id, &info_pairs, sock_perso_udp, sock_perso_tcp, addr_perso, sock_liaison, addr_liaison, sock_enchere, addr_enchere);

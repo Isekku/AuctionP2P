@@ -134,11 +134,10 @@ int add_info_to_buffer(uint8_t *buffer, struct liste_infos *infos){
         id_ip_port_cle(buffer + size, temp->info->id, temp->info->ip, temp->info->port, temp->info->cle, &size);
         temp = temp->suivant;
     }
-    puts("Info des pairs mis à la fin du buffer !");
     return size;
 }
 
-uint8_t* create_nb_mesage(size_t *length, uint16_t id, uint16_t nb, struct sockaddr_in6 *addr, struct liste_infos *infos){
+uint8_t* create_nb_message(size_t *length, uint16_t id, uint16_t nb, struct sockaddr_in6 *addr, struct liste_infos *infos){
     uint8_t *buffer = malloc(23 + (nb * (20 + KEY_SIZE)));
     if(buffer == NULL) {
         return NULL;

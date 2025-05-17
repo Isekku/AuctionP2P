@@ -4,12 +4,14 @@ EXEC = auctionp2p
 # Dossiers
 SRC_DIR = src
 STRUCTURES_DIR = $(SRC_DIR)/structures
+REJOINDRE_ENCHERE_DIR = $(SRC_DIR)/rejoindre-enchere
 
 # Fichiers sources
 SRC_FILES = auctionp2p.c \
             $(SRC_DIR)/gestion_code.c \
             $(SRC_DIR)/messages.c \
-            $(SRC_DIR)/rejoindre_enchere.c \
+            $(REJOINDRE_ENCHERE_DIR)/nouveau-pair.c \
+            $(REJOINDRE_ENCHERE_DIR)/pair-deja-present.c \
             $(STRUCTURES_DIR)/structures-affichage.c \
             $(STRUCTURES_DIR)/structures-fonction.c \
             $(STRUCTURES_DIR)/structures-message.c

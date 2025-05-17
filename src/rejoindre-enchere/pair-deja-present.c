@@ -14,6 +14,17 @@
 #include "../../include/structures/structures-fonctions.h"
 #include "../../include/structures/structures-message.h"
 
+void print_adresse_2(struct sockaddr_in6 *addr){
+    char ip_str[INET6_ADDRSTRLEN];
+
+    if(inet_ntop(AF_INET6, &addr->sin6_addr, ip_str, sizeof(ip_str)) == NULL){
+        perror("Erreur lors de l'utilisation de inet_ntop");
+        return;
+    }
+
+    printf("Adresse IP : [%s], Port : %d\n", ip_str, ntohs(addr->sin6_port));
+}
+
 int verif_identifiant_unique(struct liste_infos *infos, int id){
     if(infos == NULL) return 1;
     else if(infos->info->id == id) return 0;
@@ -24,6 +35,15 @@ int creer_nouveau_identifiant(struct liste_infos *infos, int nouv_id){
     if(infos == NULL) return nouv_id+1;
     else if(infos->info->id > nouv_id) return creer_nouveau_identifiant(infos->suivant, infos->info->id);
     else return  creer_nouveau_identifiant(infos->suivant, nouv_id);
+}
+
+int ajouts_nouveau_pair_dans_liste(struct liste_infos **infos, struct info *info_nouv_pair){
+    if((add_suivant_liste_infos(infos, info_nouv_pair)) == -1){
+        fprintf(stderr,"Erreur lors de l'ajout de la paire dans la liste");
+        return -1;
+    }
+    puts("Ajouts du nouveau pair !");
+    return 1;
 }
 
 int nouveau_participant(int sock_perso, int id, struct sockaddr_in6 addr_perso, struct sockaddr_in6 nouveau){
@@ -40,14 +60,15 @@ int nouveau_participant(int sock_perso, int id, struct sockaddr_in6 addr_perso, 
     }
 
     free(mess);
-    return 0;
+    return 1;
 
     error:
         free(mess);
         return -1;
 }
 
-int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere *reponse, struct liste_infos **infos, int *id, struct sockaddr_in6 addr_perso){
+
+int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere *reponse, struct liste_infos **infos, int *id, struct sockaddr_in6 addr_enchere){
     if(reponse == NULL){
         fprintf(stderr, "Mauvais code pour l'utilisation de cette fonction ou message invalide\n");
         return -1;
@@ -126,7 +147,8 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
 
     //Envoie au nouveau pair les informations des autres pairs.
     free(message);
-    message = create_nb_mesage(&length, (uint16_t) *id, size_liste_infos(*infos), &addr_perso, *infos);
+    message = create_nb_message(&length, (uint16_t) *id, size_liste_infos(*infos), &addr_enchere, *infos);
+
     if(message == NULL){
         fprintf(stderr, "Erreur lors de la création du message code 7");
         goto error;
@@ -138,12 +160,18 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
     }
 
     //Ajouts du nouveau pair dans ma liste.
-    if(add_suivant_liste_info(infos, reponse->info) == -1){
+    if(add_suivant_liste_infos(infos, reponse->info) == -1){
         fprintf(stderr, "Erreur lors de l'ajout d'une nouvelle pair dans la liste");
         goto error;
     }
 
     free(message);
+
+    char buf[3];
+    if(recv(sock_pair, buf, 3 ,0) < 0){
+        perror("Erreur lors de la lecture du message de confirmation de tous les messages par le pair P");
+        goto error;
+    }
     close(sock_pair);
     return 1;
 

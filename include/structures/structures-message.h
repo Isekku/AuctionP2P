@@ -79,10 +79,12 @@ void free_contenu_message(contenu_message *input, int code);
 void free_message(struct message *input);
 
 /* Autres */
-int add_suivant_liste_pair(struct liste_pairs *pairs, uint16_t id, char *sig);
-int add_suivant_liste_info(struct liste_infos **infos, struct info *info);
-int add_suivant_liste_ids(struct liste_ids *ids, uint16_t id);
+int add_suivant_liste_pairs(struct liste_pairs **pairs, uint16_t id, char *sig);
+int add_suivant_liste_infos(struct liste_infos **infos, struct info *info);
+int add_suivant_liste_ids(struct liste_ids **ids, uint16_t id);
 
+int size_liste_pairs(struct liste_pairs *pairs);
 int size_liste_infos(struct liste_infos *infos);
+int size_liste_ids(struct liste_ids *ids);
 
 #endif

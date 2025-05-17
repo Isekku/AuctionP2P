@@ -9,32 +9,37 @@
 
 /* Structure concernant l'ajout d'élément dans les listes chaînés */
 
-int add_suivant_liste_pair(struct liste_pairs *pairs, uint16_t id, char *sig){
-    if(pairs == NULL){
-        pairs = malloc(sizeof(struct liste_pairs *));
-        if(pairs == NULL){
+int add_suivant_liste_pairs(struct liste_pairs **pairs, uint16_t id, char *sig){
+    if(*pairs == NULL){
+        *pairs = malloc(sizeof(struct liste_pairs));
+        if(*pairs == NULL){
             perror("Erreu lors de l'allocation de la structure liste_pairs");
             return -1;
         }
-        memset(pairs, 0, sizeof(struct liste_pairs));
+        memset(*pairs, 0, sizeof(struct liste_pairs));
 
-        pairs->pair = malloc(sizeof(struct consensus_pair));
-        if(pairs->pair == NULL){
+        (*pairs)->pair = malloc(sizeof(struct consensus_pair));
+        if((*pairs)->pair == NULL){
             perror("Erreur lors de l'allocation de la structure consensus_pair");
-            free(pairs);
+            free(*pairs);
             return -1;
         }
-        memset(pairs->pair, 0, sizeof(struct consensus_pair));
-        pairs->pair->id = id;
-        pairs->pair->sig = sig;
+        memset((*pairs)->pair, 0, sizeof(struct consensus_pair));
+        (*pairs)->pair->id = id;
+        (*pairs)->pair->sig = sig;
 
-        pairs->suivant = NULL;
+        (*pairs)->suivant = NULL;
         return 0;
     }
-    else return add_suivant_liste_pair(pairs->suivant, id, sig);
+    else return add_suivant_liste_pairs(&(*pairs)->suivant, id, sig);
 }
 
-int add_suivant_liste_info(struct liste_infos **infos, struct info *info){
+int size_liste_pairs(struct liste_pairs *pairs){
+    if(pairs == NULL) return 0;
+    return 1 + size_liste_pairs(pairs->suivant);
+}
+
+int add_suivant_liste_infos(struct liste_infos **infos, struct info *info){
     if(*infos == NULL){
         *infos = malloc(sizeof(struct liste_infos));
         if(infos == NULL){
@@ -48,7 +53,7 @@ int add_suivant_liste_info(struct liste_infos **infos, struct info *info){
 
         return 0;
     }
-    else return add_suivant_liste_info(&(*infos)->suivant, info);
+    else return add_suivant_liste_infos(&(*infos)->suivant, info);
 }
 
 int size_liste_infos(struct liste_infos *infos){
@@ -56,21 +61,26 @@ int size_liste_infos(struct liste_infos *infos){
     return 1 + size_liste_infos(infos->suivant);
 }
 
-int add_suivant_liste_ids(struct liste_ids *ids, uint16_t id){
-    if(ids == NULL){
-        ids = malloc(sizeof(struct liste_ids *));
-        if(ids == NULL){
+int add_suivant_liste_ids(struct liste_ids **ids, uint16_t id){
+    if(*ids == NULL){
+        *ids = malloc(sizeof(struct liste_ids));
+        if(*ids == NULL){
             perror("Erreur lors de l'allocation de la struct liste_ids");
             return -1;
         }
-        memset(ids, 0, sizeof(struct liste_ids));
+        memset(*ids, 0, sizeof(struct liste_ids));
 
-        ids->id = id;
-        ids->suivant = NULL;
+        (*ids)->id = id;
+        (*ids)->suivant = NULL;
 
         return 0;
     }
-    else return add_suivant_liste_ids(ids->suivant, id);
+    else return add_suivant_liste_ids(&(*ids)->suivant, id);
+}
+
+int size_liste_ids(struct liste_ids *ids){
+    if(ids == NULL) return 0;
+    return 1 + size_liste_ids(ids->suivant);
 }
 
 /* Structures concernant les consensus (free)*/

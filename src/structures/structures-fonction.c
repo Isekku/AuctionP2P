@@ -52,7 +52,7 @@ int get_all_pairs(int nb, uint8_t *buffer, struct liste_pairs **liste_pairs){
         memcpy(sig_pair, buffer + 2, lsig_pair);
         sig_pair[lsig_pair] = '\0';
 
-        if(add_suivant_liste_pair(*liste_pairs, id_pair, sig_pair) == -1){
+        if(add_suivant_liste_pairs(liste_pairs, id_pair, sig_pair) == -1){
             free(sig_pair);
             perror("Erreur lors de l'ajout d'un élément dans la liste des pairs");
             return -1;
@@ -170,7 +170,7 @@ int get_all_infos(int nb, uint8_t *buffer, struct liste_infos **liste_infos){
         info->ip = *ip;
         info->port = port;
 
-        if(add_suivant_liste_info(liste_infos, info) == -1) return -1;
+        if(add_suivant_liste_infos(liste_infos, info) == -1) return -1;
         buffer += (2+16+2+KEY_SIZE);
     }
     return 0;
@@ -256,7 +256,7 @@ int get_all_ids(int nb, uint8_t *buffer, struct liste_ids **liste_ids){
 
         id = convert_to_uint16(buffer);
 
-        if(add_suivant_liste_ids(*liste_ids, id) == -1) return -1;
+        if(add_suivant_liste_ids(liste_ids, id) == -1) return -1;
         buffer += 2;
     }
     return 0;
