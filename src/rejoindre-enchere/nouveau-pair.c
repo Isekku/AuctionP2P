@@ -269,6 +269,7 @@ int rejoindre_enchere(int sock_perso, struct sockaddr_in6 addr_perso, struct soc
         else if(ready > 0){
             if(FD_ISSET(sock_perso, &tempfds)){
                 if((reception_info(sock_perso, id, "Les sanglots longs des violons de l'automnes blessent mon coeur d'une longueur monotone tout suffoquant blemme quand sonne l'heure je me souviens des jours anciens et je pleures :(", addr_perso, infos, sock_enchere, addr_enchere)) == -1) goto error;
+                free(mess);
                 return 1;
             }
         }

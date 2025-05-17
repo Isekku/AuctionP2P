@@ -25,6 +25,20 @@ void print_adresse_2(struct sockaddr_in6 *addr){
     printf("Adresse IP : [%s], Port : %d\n", ip_str, ntohs(addr->sin6_port));
 }
 
+struct info *copie_info(struct info *src) {
+    if (!src) return NULL;
+
+    struct info *copy = malloc(sizeof(struct info));
+    if (!copy) return NULL;
+
+    copy->id = src->id;
+    copy->port = src->port;
+    memcpy(copy->cle, src->cle, sizeof(src->cle));
+    copy->ip = src->ip;
+    
+    return copy;
+}
+
 int verif_identifiant_unique(struct liste_infos *infos, int id){
     if(infos == NULL) return 1;
     else if(infos->info->id == id) return 0;
@@ -160,7 +174,7 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
     }
 
     //Ajouts du nouveau pair dans ma liste.
-    if(add_suivant_liste_infos(infos, reponse->info) == -1){
+    if(add_suivant_liste_infos(infos, copie_info(reponse->info)) == -1){
         fprintf(stderr, "Erreur lors de l'ajout d'une nouvelle pair dans la liste");
         goto error;
     }

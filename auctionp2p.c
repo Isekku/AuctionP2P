@@ -57,12 +57,12 @@ int create_socket(char *ip, uint16_t port, int isMulticast, struct sockaddr_in6 
         }
     }
 
-    struct sockaddr_in6 addr;
+    struct sockaddr_in6 addr = {0};
     memset(&addr, 0, sizeof(addr));
     addr.sin6_family = AF_INET6;
     addr.sin6_port = htons(port);
 
-    if(ip == NULL) addr.sin6_addr = in6addr_any;
+    if(ip == NULL || isMulticast) addr.sin6_addr = in6addr_any;
     else {
         if(inet_pton(AF_INET6, ip, &addr.sin6_addr) == 0){
             fprintf(stderr, "Adresse IP (%s) invalides.\n", ip);
@@ -100,6 +100,7 @@ int create_socket(char *ip, uint16_t port, int isMulticast, struct sockaddr_in6 
     if(current_addr != NULL) *current_addr = addr;
 
     if(isMulticast){
+        inet_pton(AF_INET6, ip, &current_addr->sin6_addr);
         if(ip == NULL){
             fprintf(stderr, "L'IP ne doit pas être nul");
             goto error;
@@ -136,10 +137,10 @@ int main(int argc, char **argv){
 
     int sock_perso_udp = -1;
     int sock_perso_tcp = -1;
-    struct sockaddr_in6 addr_perso;
+    struct sockaddr_in6 addr_perso = {0};
 
     int sock_liaison = -1;
-    struct sockaddr_in6 addr_liaison;
+    struct sockaddr_in6 addr_liaison = {0};
 
     int sock_enchere = -1;
     struct sockaddr_in6 addr_enchere = {0};

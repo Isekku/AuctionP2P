@@ -20,6 +20,15 @@
 
 #define BUFSIZE 1024
 
+#include <signal.h>
+
+volatile sig_atomic_t stop = 0;
+
+void sigint_handler(int sig) {
+    (void)sig;  // suppress unused param warning
+    stop = 1;
+}
+
 /**
  * Fonction permettant de comparer deux struct sockaddr_in6 et renvoie 1 s'ils sont égaux.
  */
@@ -43,13 +52,16 @@ void affiche_etat_courant(int id, struct liste_infos *infos){
 }
 
 int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
-    struct info info_perso;
+    struct info info_perso = {0};
     info_perso.id = *id;
     info_perso.ip = addr_perso.sin6_addr;
     info_perso.port = htons(addr_perso.sin6_port);
     strncpy(info_perso.cle, "Les sanglots longs des violons de l'automnes blessent mon coeur d'une longueur monotone tout suffoquant blemme quand sonne l'heure je me souviens des jours anciens et je pleures :(", KEY_SIZE);
     info_perso.cle[KEY_SIZE] = '\0';
+    
     add_suivant_liste_infos(infos, &info_perso);
+
+    struct message *reponse = NULL;
 
     fd_set initial, tempfds;
     FD_ZERO(&initial);
@@ -66,7 +78,8 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
 
     tempfds = initial;
     
-    while(1){
+    signal(SIGINT, sigint_handler);
+    while(!stop){
         affiche_etat_courant(*id, *infos);
         puts("Je vérifie si on m'a envoyé un message...");
         int ready = select(max + 1, &tempfds, NULL, NULL, NULL);
@@ -79,7 +92,7 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
         for(int sock = 0; sock < max+1; sock++){
             if(FD_ISSET(sock, &tempfds)){
                 uint8_t mess_recv[BUFSIZE];
-                struct sockaddr_in6 addr_pair;
+                struct sockaddr_in6 addr_pair = {0};
                 socklen_t addr_pair_len = sizeof(addr_pair);
 
                 int sock_pair; //Cas TCP
@@ -105,7 +118,7 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
                     continue;
                 }
                 
-                struct message *reponse = reseau_to_structure(mess_recv);
+                reponse = reseau_to_structure(mess_recv);
                 if(reponse == NULL){
                     fprintf(stderr, "Erreur lors de la conversion du message réseau en structure\n");
                     goto error;
@@ -148,6 +161,21 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
         tempfds = initial;
     }
 
+    free_liste_infos(*infos);
+    if(reponse != NULL) free_message(reponse);
+    close(sock_perso_tcp);
+    close(sock_perso_udp);
+    close(sock_liaison);
+    close(sock_enchere);
+
+    return 0;
+
     error:
+        free_liste_infos(*infos);
+        if(reponse != NULL) free_message(reponse);
+        close(sock_perso_tcp);
+        close(sock_perso_udp);
+        close(sock_liaison);
+        close(sock_enchere);
         return -1;
 }

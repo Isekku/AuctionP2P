@@ -170,7 +170,15 @@ int get_all_infos(int nb, uint8_t *buffer, struct liste_infos **liste_infos){
         info->ip = *ip;
         info->port = port;
 
-        if(add_suivant_liste_infos(liste_infos, info) == -1) return -1;
+        if(add_suivant_liste_infos(liste_infos, info) == -1){
+            free(info);
+            free(ip);
+            free_liste_infos(*liste_infos);
+            free(liste_infos);
+            return -1;
+        };
+        free(info);
+        free(ip);
         buffer += (2+16+2+KEY_SIZE);
     }
     return 0;
@@ -341,7 +349,7 @@ struct message *reseau_to_structure(uint8_t *buffer){
     uint8_t code = buffer[0];
     contenu_message *contenu = code_to_contenu_message(code, buffer+1);
 
-    res = malloc(sizeof(uint8_t) + sizeof(contenu));
+    res = malloc(sizeof(struct message));
     if(res == NULL){
         perror("Erreur lors de l'allocation d'une struct message");
         free_contenu_message(contenu, code);
