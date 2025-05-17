@@ -47,11 +47,12 @@ int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso,
  * @param id Pointeur vers l’identifiant local (peut être modifié).
  * @param sock_enchere Pointeur vers la socket multicast créée (mise à jour par la fonction).
  * @param addr_enchere Pointeur vers l’adresse multicast configurée (mise à jour par la fonction).
+ * @param interface L'interface utilisé.
  * 
  * @return  1 si la connexion à une enchère existante a réussi,
  *          2 si un nouveau système d’enchère a été créé,
  *         -1 en cas d’erreur.
  */
-int rejoindre_enchere(int sock_perso, struct sockaddr_in6 addr_perso, struct sockaddr_in6 addr_liaison, struct liste_infos **infos, int *id, int *sock_enchere, struct sockaddr_in6 *addr_enchere);
+int rejoindre_enchere(int sock_perso, struct sockaddr_in6 addr_perso, struct sockaddr_in6 addr_liaison, struct liste_infos **infos, int *id, int *sock_enchere, struct sockaddr_in6 *addr_enchere, char *interface);
 
 #endif

@@ -125,14 +125,20 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
                         if((envoi_information_vers_nouveau_pair(sock_pair, reponse->message->rejoindre_enchere, infos, id, addr_enchere)) == -1) goto error;
                         else break;
                     }
-                    case 50:
-                    case 51:
+                    case 50: {
+                        printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
+                        goto error;
+                    }
+                    case 51: {
+                        printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
+                        goto error;
+                    }
                     case 6: {
                         if((ajouts_nouveau_pair_dans_liste(infos, reponse->message->rejoindre_enchere->info)) == -1) goto error;
                         else break;
                     }
                     case 7: {
-                        printf("La réception de se message hors contexte n'est pas possible (code : %d)\n", reponse->code);
+                        printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
                         goto error;
                     }
                 }

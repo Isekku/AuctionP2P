@@ -24,10 +24,10 @@
  * Fonction permettant de créer une socket (qui représentera la socket enchère) en activant l'abonnement au multicast.
  * @param sock_enchere Adresse d'où sera stocké la socket abonné au groupe multicast d'enchère.
  * @param addr_enchere Adresse d'une structure sockaddr_in6 où sera stocké l'adresse IP et le port de l'adresse enchère.
- * 
+ * @param interface L'interface utilisé.
  * @return -1 en cas d'erreurs. 1 sinon.
  */
-int create_socket_enchere(int *sock_enchere,struct sockaddr_in6 *addr_enchere){
+int create_socket_enchere(int *sock_enchere,struct sockaddr_in6 *addr_enchere, char *interface){
     if((*sock_enchere = socket(PF_INET6, SOCK_DGRAM, 0)) < 0){
         perror("Erreur lors de la création de la socket en TCP");
         return -1;
@@ -65,7 +65,7 @@ int create_socket_enchere(int *sock_enchere,struct sockaddr_in6 *addr_enchere){
         fprintf(stderr, "Adresse IP (%s) invalide.\n", "ff16::1");
         goto error;
     }
-    mreq.ipv6mr_interface = if_nametoindex("lo0");
+    mreq.ipv6mr_interface = if_nametoindex(interface);
 
     if(setsockopt(*sock_enchere, IPPROTO_IPV6, IPV6_JOIN_GROUP, &mreq, sizeof(mreq)) < 0){
         perror("Erreur lors de l'abonnement à la socket au groupe multicast");
@@ -238,7 +238,7 @@ int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso,
         return -1;
 }
 
-int rejoindre_enchere(int sock_perso, struct sockaddr_in6 addr_perso, struct sockaddr_in6 addr_liaison, struct liste_infos **infos, int *id, int *sock_enchere, struct sockaddr_in6 *addr_enchere){
+int rejoindre_enchere(int sock_perso, struct sockaddr_in6 addr_perso, struct sockaddr_in6 addr_liaison, struct liste_infos **infos, int *id, int *sock_enchere, struct sockaddr_in6 *addr_enchere, char *interface){
     size_t length;
     uint8_t *mess = create_join_request(&length);
     
@@ -277,7 +277,7 @@ int rejoindre_enchere(int sock_perso, struct sockaddr_in6 addr_perso, struct soc
     printf("Pas de système d'enchère mis en place, donc mise en place d'un nouveau\n");
 
     //Créations d'un système d'enchères
-    if(create_socket_enchere(sock_enchere, addr_enchere) == -1) goto error;
+    if(create_socket_enchere(sock_enchere, addr_enchere, interface) == -1) goto error;
 
     free(mess);
     return 2;
