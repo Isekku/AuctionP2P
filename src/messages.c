@@ -35,7 +35,18 @@
         return 0;
     }
 
+    int id_ip_port_cle(uint8_t *buffer, uint16_t id, struct in6_addr ip, uint16_t port, char *cle, size_t *length) {
+        uint16_t id_network = htons(id);
+        uint16_t port_network = htons(port);
 
+        memcpy(buffer, &id_network, sizeof(uint16_t));
+        memcpy(buffer + 2, &ip, sizeof(struct in6_addr));
+        memcpy(buffer + 18, &port_network , sizeof(uint16_t));
+        memcpy(buffer + 20, cle, KEY_SIZE);
+
+        *length += 20 + KEY_SIZE;
+        return 0;
+    }
 
 // Le message de demande de liaison un octet avec code 3
 uint8_t* create_join_request(size_t *length) {
@@ -116,14 +127,24 @@ uint8_t* create_info_message(size_t *length, uint8_t code, uint16_t id, const ui
     return buffer;
 }
 
-uint8_t* create_nb_mesage(size_t *length, uint16_t id, uint16_t nb, const struct sockaddr_in6 *addr){
-    
-    uint8_t *buffer = malloc(23);
+int add_info_to_buffer(uint8_t *buffer, struct liste_infos *infos){
+    size_t size = 0;
+    struct liste_infos *temp = infos;
+    while(temp != NULL){
+        id_ip_port_cle(buffer + size, temp->info->id, temp->info->ip, temp->info->port, temp->info->cle, &size);
+        temp = temp->suivant;
+    }
+    puts("Info des pairs mis à la fin du buffer !");
+    return size;
+}
+
+uint8_t* create_nb_mesage(size_t *length, uint16_t id, uint16_t nb, struct sockaddr_in6 *addr, struct liste_infos *infos){
+    uint8_t *buffer = malloc(23 + (nb * (20 + KEY_SIZE)));
     if(buffer == NULL) {
         return NULL;
     }
 
-    memset(buffer, 0, 23);
+    memset(buffer, 0, 23 + nb * (20 + KEY_SIZE));
 
     if (code_id_ip_port(buffer, id,7, length, addr) < 0) {
         free(buffer);
@@ -133,6 +154,7 @@ uint8_t* create_nb_mesage(size_t *length, uint16_t id, uint16_t nb, const struct
 
     memcpy(buffer+21,&network_nb,2);
     *length+=2;
+    *length += add_info_to_buffer(buffer+23, infos);
 
     return buffer;
 }  

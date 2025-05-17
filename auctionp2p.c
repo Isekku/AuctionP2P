@@ -122,12 +122,13 @@ int create_socket(char *ip, uint16_t port, int isMulticast, struct sockaddr_in6 
 
 
 int main(int argc, char **argv){
-     if(argc != 8){
-        fprintf(stderr, "Usage: %s <adresse_personnelle> <port_personnel> <addresse_liaison> <port_liaison> <adresse_enchere> <port_enchere> <id_souhaité>", argv[0]);
+     if(argc != 6){
+        fprintf(stderr, "Usage: %s <adresse_personnelle> <port_personnel> <addresse_liaison> <port_liaison> <id_souhaité>", argv[0]);
         return EXIT_FAILURE;
     }
 
-    int id = atoi(argv[7]);
+    int id = atoi(argv[5]);
+    printf("Voici l'id que je veux : %d\n", id);
 
     int sock_perso_udp = -1;
     int sock_perso_tcp = -1;
@@ -137,7 +138,7 @@ int main(int argc, char **argv){
     struct sockaddr_in6 addr_liaison;
 
     int sock_enchere = -1;
-    struct sockaddr_in6 addr_enchere;
+    struct sockaddr_in6 addr_enchere = {0};
 
     struct liste_infos *info_pairs = NULL;
 
@@ -151,10 +152,6 @@ int main(int argc, char **argv){
     if((sock_liaison = create_socket(argv[3], atoi(argv[4]), 1, &addr_liaison, 0)) == -1) goto error;
     printf("Socket liaison (%d) avec adresse : ", sock_liaison);
     print_adresse(&addr_liaison);
-
-    if((sock_enchere = create_socket(argv[5], atoi(argv[6]), 1, &addr_enchere, 0)) == -1) goto error;
-    printf("Socket enchère (%d) avec adresse : ", sock_enchere);
-    print_adresse(&addr_enchere);
 
     int join = rejoindre_enchere(sock_perso_udp, addr_perso, addr_liaison, &info_pairs, &id);
     if(join == -1) goto error;

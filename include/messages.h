@@ -6,6 +6,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#include "structures/structures-message.h"
+
 #define KEY_SIZE 113
 
 // Le message de demande de liaison un octet avec code 3
@@ -24,7 +26,7 @@ uint8_t* create_join_response(size_t *length, uint16_t id, const struct sockaddr
 uint8_t* create_info_message(size_t *length, uint8_t code, uint16_t id, const uint8_t *key, const struct sockaddr_in6 *addr);
 
 // Message avec nombre (code 7)
-uint8_t* create_nb_mesage(size_t *length, uint16_t id, uint16_t nb, const struct sockaddr_in6 *addr);
+uint8_t* create_nb_mesage(size_t *length, uint16_t id, uint16_t nb, struct sockaddr_in6 *addr, struct liste_infos *infos);
 
 // Messages de vente (codes 8, 9, 11, 12, 14, 15)
 uint8_t* create_selling_message(size_t *length, uint16_t code, uint16_t id, uint32_t numv, uint32_t prix);

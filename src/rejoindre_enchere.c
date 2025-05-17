@@ -16,7 +16,16 @@
 
 #define BUFSIZE 1024
 
-int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso);
+int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso, struct liste_infos **info_pair_perso);
+
+int ajouts_nouveau_pair_dans_liste(struct liste_infos **infos, struct info *info_nouv_pair){
+    if((add_suivant_liste_info(infos, info_nouv_pair)) == -1){
+        fprintf(stderr,"Erreur lors de l'ajout de la paire dans la liste");
+        return -1;
+    }
+    puts("Ajouts du nouveau pair !");
+    return 1;
+}
 
 void print_adresse_2(struct sockaddr_in6 *addr){
     char ip_str[INET6_ADDRSTRLEN];
@@ -41,8 +50,7 @@ int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso,
     
     if(reponse->code == 4){
         info = reponse->message->rejoindre_enchere->info;
-        add_suivant_liste_info(infos, info);
-        return connexion_vers_client_present(id, key, info, addr_perso);
+        return connexion_vers_client_present(id, key, info, addr_perso, infos);
     }
     else return 1; //TODO : Gérer le cas où je reçois un code indésirable
 
@@ -58,9 +66,10 @@ int verif_identifiant_unique(struct liste_infos *infos, int id){
 }
 
 int creer_nouveau_identifiant(struct liste_infos *infos, int nouv_id){
+    printf("Bon on commence par la pierre : %d\n", nouv_id);
     if(infos == NULL) return nouv_id+1;
     else if(infos->info->id > nouv_id) return creer_nouveau_identifiant(infos->suivant, infos->info->id);
-    else return verif_identifiant_unique(infos->suivant, nouv_id);
+    else return  creer_nouveau_identifiant(infos->suivant, nouv_id);
 }
 
 int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere *reponse, struct liste_infos **infos, int *id, struct sockaddr_in6 addr_perso){
@@ -74,7 +83,9 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
     size_t length;
     
     if(*id == reponse->info->id || verif_identifiant_unique(*infos, reponse->info->id) == 0){
-        int newid = creer_nouveau_identifiant(*infos, *id);
+        printf("L'id de base enft c'est %d\n", reponse->info->id);
+        int newid = creer_nouveau_identifiant(*infos, reponse->info->id);
+        printf("Le nouveau id sera : %d\n", newid);
         message = create_response_newid(&length, newid);
         reponse->info->id = newid;
     }
@@ -97,9 +108,12 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
     struct liste_infos *temp = *infos;
     struct sockaddr_in6 addr_nouv_pair;
     addr_nouv_pair.sin6_family = AF_INET6;
-    addr_nouv_pair.sin6_port = reponse->info->port;
+    addr_nouv_pair.sin6_port = htons(reponse->info->port);
     addr_nouv_pair.sin6_addr = reponse->info->ip;
     
+    free(message);
+    message = NULL;
+
     message = create_info_message(&length, 6, reponse->info->id, (uint8_t *) reponse->info->cle, &addr_nouv_pair);
     if(message == NULL){
         fprintf(stderr, "Erreur lors de la création du message réponse id");
@@ -111,6 +125,10 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
     puts("Maintenant, je vais envoyé l'information de la nouvelle pair au autres");
 
     while(temp != NULL){
+        if(temp->info->id == *id){
+            temp = temp->suivant;
+            continue;
+        }
         int sock;
 
         struct sockaddr_in6 sock_addr = {0};
@@ -147,6 +165,33 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
         temp = temp->suivant;
     }
 
+    //TODO: FAIRE LA GESTION D'ENVOI D'INFORMATIONS DES AUTRES PAIRS
+    puts("Maintenant, j'vais lui envoyer l'information des autres pairs");
+
+    free(message);
+    message = NULL;
+
+    message = create_nb_mesage(&length, (uint16_t) *id, size_liste_infos(*infos), &addr_perso, *infos);
+    if(message == NULL){
+        fprintf(stderr, "Erreur lors de la création du message code 7");
+        free(message);
+        close(sock_pair);
+        free(temp);
+        return -1;
+    }
+
+    puts("Voici le contenu du message :)");
+    struct message *msg = reseau_to_structure(message);
+    afficher_message(msg);
+
+    if(send(sock_pair, message, length, 0) < 0){
+        perror("Erreur lors de l'envoi du message de code 7");
+        free(message);
+        close(sock_pair);
+        free(temp);
+        return -1;
+    }
+
     puts("J'ai fini d'envoyé mes messages. J'ajoute la pair dans ma liste");
     if(add_suivant_liste_info(infos, reponse->info) == -1){
         fprintf(stderr, "Erreur lors de l'ajout d'une nouvelle pair dans la liste");
@@ -156,15 +201,13 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
         return -1;
     }
 
-    //TODO: FAIRE LA GESTION D'ENVOI D'INFORMATIONS DES AUTRES PAIRS
-
     free(message);
     close(sock_pair);
     free(temp);
     return 1;
 }
 
-int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso){
+int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso, struct liste_infos **info_pairs_liste){
     puts("Je lui transmet mes informations et l'identifiant que j'aimerais avoir");
 
     int sock_tcp = -1;
@@ -225,6 +268,38 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
     else{
         fprintf(stderr, "Code de message innatendu : %d\n", reponse->code);
         goto error;
+    }
+
+    puts("Maintenant, j'attends qu'il m'envoie les autres pairs...");
+    memset(&buffer, 0, sizeof(buffer));
+    if(recv(sock_tcp, buffer, BUFSIZE, 0) < 0){
+        perror("Erreur lors de la réception du message de tous les pairs");
+        free(message);
+        free_message(reponse);
+        close(sock_tcp);
+    }
+
+    reponse = reseau_to_structure(buffer);
+    afficher_message(reponse);
+
+    puts("Genre limite j'ai rien reçu");
+
+    if(reponse == NULL){
+        fprintf(stderr, "Erreur lors de la réception d'un message réseau\n");
+        free(message);
+        free_message(reponse);
+        close(sock_tcp);
+        return -1;
+    }
+    if(reponse->code == 7){
+        *info_pairs_liste = reponse->message->rejoindre_enchere->info_pairs;
+    }
+    else{
+        fprintf(stderr, "J'ai reçu un code non voulu ! : %d\n", reponse->code);
+        free(message);
+        free_message(reponse);
+        close(sock_tcp);
+        return -1;
     }
 
     free(message);
@@ -288,25 +363,5 @@ int rejoindre_enchere(int sock_perso, struct sockaddr_in6 addr_perso, struct soc
 
     error:
         free(mess);
-        return -1;
-}
-
-int nouveau_participant(int sock_perso, int id, struct sockaddr_in6 addr_perso, struct sockaddr_in6 nouveau){
-    puts("Un nouveau participant à été détecté ! Il s'agit de : ");
-    print_adresse_2(&nouveau);
-    
-    size_t length;
-    uint8_t *mess = create_join_response(&length, id, &addr_perso);
-    
-    if((sendto(sock_perso, mess, length, 0,(struct sockaddr *) &nouveau, sizeof(nouveau))) < 0){
-        perror("Erreur lors de l'envoi des informations au nouveau pair");
-        goto error;
-    }
-
-    puts("Message avec information personnel envoyé avec succès !");
-
-    return 0;
-
-    error:
         return -1;
 }

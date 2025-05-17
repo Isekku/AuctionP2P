@@ -40,18 +40,24 @@ void affiche_etat_courant(int id, struct liste_infos *infos){
 }
 
 int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
+    struct info info_perso;
+    info_perso.id = *id;
+    info_perso.ip = addr_perso.sin6_addr;
+    info_perso.port = htons(addr_perso.sin6_port);
+    strncpy(info_perso.cle, "Les sanglots longs des violons de l'automnes blessent mon coeur d'une longueur monotone tout suffoquant blemme quand sonne l'heure je me souviens des jours anciens et je pleures :(", KEY_SIZE);
+    info_perso.cle[KEY_SIZE] = '\0';
+    add_suivant_liste_info(infos, &info_perso);
+
     fd_set initial, tempfds;
     FD_ZERO(&initial);
     
     FD_SET(sock_perso_tcp, &initial);
     FD_SET(sock_perso_udp, &initial);
     FD_SET(sock_liaison, &initial);
-    FD_SET(sock_enchere, &initial);
 
     int max = sock_perso_tcp;
     if (sock_perso_udp > max) max = sock_perso_udp;
     if (sock_liaison > max) max = sock_liaison;
-    if (sock_enchere > max) max = sock_enchere;
 
     tempfds = initial;
     
@@ -100,6 +106,8 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
                     goto error;
                 }
 
+                printf("Il s'agit d'un message de code %d\n", reponse->code);
+
                 switch(reponse->code){
                     case 1: break;
                     case 2: break;
@@ -115,8 +123,8 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
                     case 50:
                     case 51:
                     case 6: {
-                        puts("cas pas encore gérer");
-                        while(1);
+                        if((ajouts_nouveau_pair_dans_liste(infos, reponse->message->rejoindre_enchere->info)) == -1) goto error;
+                        else break;
                     }
                     case 7: {
                         printf("La réception de se message hors contexte n'est pas possible (code : %d)\n", reponse->code);
