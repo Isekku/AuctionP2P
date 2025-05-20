@@ -165,6 +165,8 @@ int main(int argc, char **argv){
 
     else gestion_message(&id, &info_pairs, sock_perso_udp, sock_perso_tcp, addr_perso, sock_liaison, addr_liaison, sock_enchere, addr_enchere);
 
+    return 1;
+
     error:
         if(sock_perso_udp != -1) close(sock_perso_udp);
         if(sock_perso_tcp != -1) close(sock_perso_tcp);

@@ -161,7 +161,7 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
         tempfds = initial;
     }
 
-    free_liste_infos(*infos);
+    if(infos != NULL && *infos != NULL) free_liste_infos(*infos);
     if(reponse != NULL) free_message(reponse);
     close(sock_perso_tcp);
     close(sock_perso_udp);
@@ -171,7 +171,7 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
     return 0;
 
     error:
-        free_liste_infos(*infos);
+        if(infos != NULL && *infos != NULL) free_liste_infos(*infos);
         if(reponse != NULL) free_message(reponse);
         close(sock_perso_tcp);
         close(sock_perso_udp);

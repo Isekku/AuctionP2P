@@ -171,14 +171,8 @@ int get_all_infos(int nb, uint8_t *buffer, struct liste_infos **liste_infos){
         info->port = port;
 
         if(add_suivant_liste_infos(liste_infos, info) == -1){
-            free(info);
-            free(ip);
-            free_liste_infos(*liste_infos);
-            free(liste_infos);
             return -1;
-        };
-        free(info);
-        free(ip);
+        }
         buffer += (2+16+2+KEY_SIZE);
     }
     return 0;

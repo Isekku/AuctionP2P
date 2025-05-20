@@ -9,16 +9,6 @@
 
 /* Structure concernant l'ajout d'élément dans les listes chaînés */
 
-char *strdup(const char *s) {
-    if (s == NULL) return NULL;
-    size_t len = strlen(s);
-    char *copy = malloc(len + 1);
-    if (copy != NULL) {
-        memcpy(copy, s, len + 1);  // copie y compris le '\0'
-    }
-    return copy;
-}
-
 int add_suivant_liste_pairs(struct liste_pairs **pairs, uint16_t id, char *sig){
     if(*pairs == NULL){
         *pairs = malloc(sizeof(struct liste_pairs));
@@ -36,20 +26,7 @@ int add_suivant_liste_pairs(struct liste_pairs **pairs, uint16_t id, char *sig){
         }
         memset((*pairs)->pair, 0, sizeof(struct consensus_pair));
         (*pairs)->pair->id = id;
-
-        // Allouer et copier la chaîne sig
-        if(sig != NULL){
-            (*pairs)->pair->sig = strdup(sig);
-            if((*pairs)->pair->sig == NULL){
-                perror("Erreur lors de la duplication de sig");
-                free_consensus_pair((*pairs)->pair);
-                free(*pairs);
-                *pairs = NULL;
-                return -1;
-            }
-        } else {
-            (*pairs)->pair->sig = NULL;
-        }
+        (*pairs)->pair->sig = sig;
 
         (*pairs)->suivant = NULL;
         return 0;
@@ -62,35 +39,19 @@ int size_liste_pairs(struct liste_pairs *pairs){
     return 1 + size_liste_pairs(pairs->suivant);
 }
 
-int add_suivant_liste_infos(struct liste_infos **liste, struct info *nouvelle_info) {
-    if (!nouvelle_info) return -1;
-
-    struct info *copie = malloc(sizeof(struct info));
-    if (!copie) return -1;
-
-    copie->id = nouvelle_info->id;
-    copie->port = nouvelle_info->port;
-    copie->ip = nouvelle_info->ip;
-    memcpy(copie->cle, nouvelle_info->cle, KEY_SIZE + 1); // Copie la clé (inclut le '\0')
-
-    struct liste_infos *nouveau_noeud = malloc(sizeof(struct liste_infos));
-    if (!nouveau_noeud) {
-        free(copie);
-        return -1;
+int add_suivant_liste_infos(struct liste_infos **infos, struct info *nouvelle_info) {
+    if(*infos == NULL){
+        *infos = malloc(sizeof(struct liste_infos));
+        if(infos == NULL){
+            perror("Erreu lors de l'allocation de la structure liste_infos");
+            return -1;
+        }
+        memset(*infos, 0, sizeof(struct info));
+        (*infos)->info = nouvelle_info;
+        (*infos)->suivant = NULL;
+        return 0;
     }
-
-    nouveau_noeud->info = copie;
-    nouveau_noeud->suivant = NULL;
-
-    if (*liste == NULL) {
-        *liste = nouveau_noeud;
-    } else {
-        struct liste_infos *temp = *liste;
-        while (temp->suivant) temp = temp->suivant;
-        temp->suivant = nouveau_noeud;
-    }
-
-    return 0;
+    else return add_suivant_liste_infos(&(*infos)->suivant, nouvelle_info);
 }
 
 int size_liste_infos(struct liste_infos *infos){
@@ -149,11 +110,9 @@ void free_consensus(struct consensus *input){
 /* Structures concernant l'adhésion dans les enchères (free)*/
 
 void free_liste_infos(struct liste_infos *input){
-    while (input != NULL) {
-        struct liste_infos *next = input->suivant;
-        free(input->info);
-        free(input);
-        input = next;
+    if(input != NULL){
+        if(input->info != NULL) free(input->info);
+        free_liste_infos(input->suivant);
     }
 }
 
@@ -195,12 +154,13 @@ void free_contenu_message(contenu_message *input, int code){
     else if(code >= 8 && code <= 18){
         free_enchere(input->enchere);
     }
-    free(input);
+    
+    if(code != 3) free(input);
 }
 
 void free_message(struct message *input){
     if(input != NULL){
-        free_contenu_message(input->message, input->code);
+        if(input->message != NULL) free_contenu_message(input->message, input->code);
         free(input);
     }
 }
