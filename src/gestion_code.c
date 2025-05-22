@@ -16,6 +16,8 @@
 
 #include "../include/suppression-enchere/pair-encore-present.h"
 
+#include "../include/deroulement-enchere/participant-enchere.h"
+#include "../include/deroulement-enchere/superviseur-enchere.h"
 
 #include "../include/structures/structures-affichage.h"
 #include "../include/structures/structures-fonctions.h"
@@ -54,7 +56,12 @@ void affiche_etat_courant(int id, struct liste_infos *infos){
     afficher_liste_infos(infos);
 }
 
-int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
+void affiche_enchere_courant(struct liste_encheres *enchere_actif){
+    puts("Affichage liste_enchere");
+    afficher_liste_enchere(enchere_actif);
+}
+
+int gestion_message(int *id, int *isSuperviseur, struct liste_infos **infos, struct liste_encheres **encheres_actifs, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
     struct info info_perso = {0};
     info_perso.id = *id;
     info_perso.ip = addr_perso.sin6_addr;
@@ -63,6 +70,7 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
     info_perso.cle[KEY_SIZE] = '\0';
     
     add_suivant_liste_infos(infos, &info_perso);
+    affiche_enchere_courant(*encheres_actifs);
 
     struct message *reponse = NULL;
 
@@ -84,6 +92,7 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
     signal(SIGINT, sigint_handler);
     while(!stop){
         affiche_etat_courant(*id, *infos);
+        affiche_enchere_courant(*encheres_actifs);
         puts("Je vérifie si on m'a envoyé un message...");
         int ready = select(max + 1, &tempfds, NULL, NULL, NULL);
         if(ready == -1) goto error;
@@ -157,8 +166,28 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
                         printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
                         goto error;
                     }
+                    case 8: {
+                        if(mise_en_place_enchere(encheres_actifs, reponse->message->enchere) == -1) goto error;
+                        else break;
+                    }
+                    case 9: {
+                        if(*isSuperviseur == 1) verifier_validite_nouveau_prix(sock_perso_udp, addr_enchere, encheres_actifs, reponse->message->enchere);
+                        else break; 
+                    }
+                    case 10: {
+                        if(mise_a_jour_enchere(encheres_actifs, reponse->message->enchere) == -1) goto error;
+                        else break;
+                    }
                     case 13: {
                         retirer_pair_liste(infos, reponse->message->enchere);
+                        break;
+                    }
+                    case 14: {
+                        puts("Le pair à refusé le message car concurrence");
+                        break;
+                    }
+                    case 15: {
+                        puts("Le pair à refusé le message");
                         break;
                     }
                 }

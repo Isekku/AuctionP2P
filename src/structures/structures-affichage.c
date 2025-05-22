@@ -92,6 +92,14 @@ void afficher_enchere(struct enchere *ench) {
     }
 }
 
+void afficher_liste_enchere(struct liste_encheres *encheres){
+    struct liste_encheres *courant = encheres;
+    while (courant != NULL) {
+        printf("[num: %u, prix: %u]\n", encheres->numero, encheres->prix);
+        courant = encheres->suivant;
+    }
+}
+
 /** Fonction d'affichage pour une structure message */
 void afficher_message(struct message *msg) {
     if(msg != NULL) {

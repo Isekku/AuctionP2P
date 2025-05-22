@@ -1,0 +1,89 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <sys/select.h> 
+#include <sys/time.h>  
+#include <unistd.h>   
+
+#include "../../include/messages.h"
+
+#include "../../include/rejoindre-enchere/nouveau-pair.h"
+#include "../../include/rejoindre-enchere/pair-deja-present.h"
+
+#include "../../include/structures/structures-affichage.h"
+#include "../../include/structures/structures-fonctions.h"
+#include "../../include/structures/structures-message.h"
+
+#define BUFSIZE 1024
+
+int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int cpt, int prix, struct liste_encheres **encheres_actif){
+    puts("Bon, je vais initialiser la vente ! Et devenir le superviseur de la mort qui tue !");
+
+    size_t length;
+    uint8_t *message = create_selling_message(&length, 8, id, id ^ (cpt+1), prix);
+    if(message == NULL){
+        fprintf(stderr, "Erreur lors de la création du message d'initialisation de vente\n");
+        goto error;
+    }
+
+    if(sendto(sock_perso_udp, message, length, 0, (struct sockaddr *) &addr_enchere, sizeof(addr_enchere)) < 0){
+        perror("Erreur lors de l'envoi du message de code 8");
+        goto error;
+    }
+    //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
+
+    add_suivant_liste_encheres(encheres_actif, id ^ (cpt+1), prix);
+
+    free(message);
+    return 1;
+    error:
+        if(message != NULL) free(message);
+        return -1;
+}
+
+int verifier_validite_nouveau_prix(int sock_perso_udp, struct sockaddr_in6 addr_enchere, struct liste_encheres **enchere_actifs, struct enchere *reponse){
+    puts("J'ai reçu une proposition, je fais voir si elle est valide ou pas");
+
+    uint32_t prix_actuel = retourne_prix_liste_enchere(*enchere_actifs, reponse->numero);
+    size_t length;
+    uint8_t *message = NULL;
+
+    if(prix_actuel == reponse->prix){
+        if((message = create_selling_message(&length, 14, reponse->id, reponse->numero, reponse->prix)) == NULL){
+            fprintf(stderr, "Erreur lors de la création du message de code 14\n");
+            goto error;
+        }
+    }
+    else if(prix_actuel > reponse->prix){
+        if((message = create_selling_message(&length, 15, reponse->id, reponse->numero, reponse->prix)) == NULL){
+            fprintf(stderr, "Erreur lors de la création du message de code 14\n");
+            goto error;
+        }
+    }
+    else{
+        if((message = create_selling_message(&length, 10, reponse->id, reponse->numero, reponse->prix)) == NULL){
+            fprintf(stderr, "Erreur lors de la création du message de code 14\n");
+            goto error;
+        }
+        change_prix_liste_encheres(enchere_actifs, reponse->numero, reponse->prix);
+    }
+
+    if(sendto(sock_perso_udp, message, length, 0, (struct sockaddr *) &addr_enchere, sizeof(addr_enchere)) < 0){
+        perror("Erreur lors de l'envoi du message vérifiant la validité du nouveau prix");
+        goto error;
+    }
+
+    //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
+
+    puts("Message envoyé avec succès. Peut-être l'enchère à été mis à jour");
+    free(message);
+    return 0;
+
+    error:
+        if(message != NULL) free(message);
+        return -1;
+}

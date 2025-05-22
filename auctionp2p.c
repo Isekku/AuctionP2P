@@ -134,6 +134,8 @@ int main(int argc, char **argv){
 
     int id = atoi(argv[5]);
     printf("Voici l'id que je veux : %d\n", id);
+    int cpt = 0;
+    int isSuperviseur = 0;
 
     int sock_perso_udp = -1;
     int sock_perso_tcp = -1;
@@ -148,6 +150,7 @@ int main(int argc, char **argv){
     char *interface = argv[6];
 
     struct liste_infos *info_pairs = NULL;
+    struct liste_encheres *encheres_actif = NULL;
 
     if((sock_perso_udp = create_socket(argv[1], atoi(argv[2]), 0, &addr_perso, 0, interface)) == -1) goto error;
     printf("Socket perso udp (%d) avec adresse : ", sock_perso_udp);
@@ -163,7 +166,7 @@ int main(int argc, char **argv){
     int join = rejoindre_enchere(sock_perso_udp, addr_perso, addr_liaison, &info_pairs, &id, &sock_enchere, &addr_enchere, interface);
     if(join == -1) goto error;
 
-    else gestion_message(&id, &info_pairs, sock_perso_udp, sock_perso_tcp, addr_perso, sock_liaison, addr_liaison, sock_enchere, addr_enchere);
+    else gestion_message(&id, &isSuperviseur, &info_pairs, &encheres_actif, sock_perso_udp, sock_perso_tcp, addr_perso, sock_liaison, addr_liaison, sock_enchere, addr_enchere);
 
     return 1;
 

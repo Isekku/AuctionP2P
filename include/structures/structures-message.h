@@ -52,6 +52,12 @@ struct enchere{
     struct liste_ids *id_pairs;
 };
 
+struct liste_encheres{
+    uint32_t numero;
+    uint32_t prix;
+    struct liste_encheres *suivant;
+};
+
 typedef union {
     struct consensus *consensus;
     struct rejoindre_enchere *rejoindre_enchere;
@@ -82,11 +88,14 @@ void free_message(struct message *input);
 int add_suivant_liste_pairs(struct liste_pairs **pairs, uint16_t id, char *sig);
 int add_suivant_liste_infos(struct liste_infos **infos, struct info *info);
 int add_suivant_liste_ids(struct liste_ids **ids, uint16_t id);
+int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero, uint32_t prix);
 
 int size_liste_pairs(struct liste_pairs *pairs);
 int size_liste_infos(struct liste_infos *infos);
 int size_liste_ids(struct liste_ids *ids);
 
 int remove_suivant_liste_infos(struct liste_infos **infos, uint16_t id);
+int change_prix_liste_encheres(struct liste_encheres **encheres_actif, uint32_t numv, uint32_t prix);
+uint32_t retourne_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv);
 
 #endif

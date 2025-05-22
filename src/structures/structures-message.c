@@ -97,6 +97,41 @@ int size_liste_ids(struct liste_ids *ids){
     return 1 + size_liste_ids(ids->suivant);
 }
 
+int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero, uint32_t prix){
+    if(*encheres == NULL){
+        *encheres = malloc(sizeof(struct liste_encheres));
+        if(*encheres == NULL){
+            perror("Erreur lors de l'allocation de la struct liste_ids");
+            return -1;
+        }
+        memset(*encheres, 0, sizeof(struct liste_encheres));
+
+        (*encheres)->numero = numero;
+        (*encheres)->prix = prix;
+        (*encheres)->suivant = NULL;
+
+        return 0;
+    }
+    else return add_suivant_liste_encheres(&(*encheres)->suivant, numero, prix);
+}
+
+int change_prix_liste_encheres(struct liste_encheres **encheres_actif, uint32_t numv, uint32_t prix) {
+    if (*encheres_actif == NULL) return 0;
+
+    if ((*encheres_actif)->numero == numv) {
+        (*encheres_actif)->prix = prix;
+        return 1;
+    }
+
+    return change_prix_liste_encheres(&(*encheres_actif)->suivant, numv, prix);
+}
+
+uint32_t retourne_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv){
+    if(encheres_actifs->numero == numv) return encheres_actifs->prix;
+    else if(encheres_actifs->suivant == NULL) return 0;
+    else return retourne_prix_liste_enchere(encheres_actifs->suivant, numv);
+}
+
 /* Structures concernant les consensus (free)*/
 
 void free_consensus_pair(struct consensus_pair *input){

@@ -29,6 +29,9 @@ void afficher_liste_ids(struct liste_ids *liste);
 /* Affiche une structure enchere */
 void afficher_enchere(struct enchere *ench);
 
+/* Affiche liste enchère */
+void afficher_liste_enchere(struct liste_encheres *encheres);
+
 /* Affiche une structure message */
 void afficher_message(struct message *msg);
 

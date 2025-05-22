@@ -1,0 +1,9 @@
+#ifndef SUPERVISEUR_ENCHERE_H
+#define SUPERVISEUR_ENCHERE_H
+
+#include "../structures/structures-message.h"
+
+int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int cpt, int prix, struct liste_encheres **encheres_actif);
+int verifier_validite_nouveau_prix(int sock_perso_udp, struct sockaddr_in6 addr_enchere, struct liste_encheres **enchere_actifs, struct enchere *reponse);
+
+#endif
