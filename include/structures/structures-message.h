@@ -87,4 +87,6 @@ int size_liste_pairs(struct liste_pairs *pairs);
 int size_liste_infos(struct liste_infos *infos);
 int size_liste_ids(struct liste_ids *ids);
 
+int remove_suivant_liste_infos(struct liste_infos **infos, uint16_t id);
+
 #endif

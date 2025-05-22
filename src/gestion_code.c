@@ -14,6 +14,9 @@
 #include "../include/rejoindre-enchere/nouveau-pair.h"
 #include "../include/rejoindre-enchere/pair-deja-present.h"
 
+#include "../include/suppression-enchere/pair-encore-present.h"
+
+
 #include "../include/structures/structures-affichage.h"
 #include "../include/structures/structures-fonctions.h"
 #include "../include/structures/structures-message.h"
@@ -153,6 +156,10 @@ int gestion_message(int *id, struct liste_infos **infos, int sock_perso_udp, int
                     case 7: {
                         printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
                         goto error;
+                    }
+                    case 13: {
+                        retirer_pair_liste(infos, reponse->message->enchere);
+                        break;
                     }
                 }
             }

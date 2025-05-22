@@ -5,6 +5,7 @@ EXEC = auctionp2p
 SRC_DIR = src
 STRUCTURES_DIR = $(SRC_DIR)/structures
 REJOINDRE_ENCHERE_DIR = $(SRC_DIR)/rejoindre-enchere
+SUPPRESSION_ENCHERE_DIR = $(SRC_DIR)/suppresion-enchere
 
 # Fichiers sources
 SRC_FILES = auctionp2p.c \
@@ -12,6 +13,8 @@ SRC_FILES = auctionp2p.c \
             $(SRC_DIR)/messages.c \
             $(REJOINDRE_ENCHERE_DIR)/nouveau-pair.c \
             $(REJOINDRE_ENCHERE_DIR)/pair-deja-present.c \
+            $(SUPPRESSION_ENCHERE_DIR)/pair-quittant.c \
+            $(SUPPRESSION_ENCHERE_DIR)/pair-encore-present.c \
             $(STRUCTURES_DIR)/structures-affichage.c \
             $(STRUCTURES_DIR)/structures-fonction.c \
             $(STRUCTURES_DIR)/structures-message.c

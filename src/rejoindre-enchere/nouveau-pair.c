@@ -157,7 +157,7 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
 
         struct sockaddr_in6 addr = {0};
         addr.sin6_family = AF_INET6;
-        addr.sin6_port = reponse->message->rejoindre_enchere->info->port;
+        addr.sin6_port = ntohs(reponse->message->rejoindre_enchere->info->port);
         addr.sin6_addr = in6addr_any;
 
         if((*sock_enchere = socket(AF_INET6, SOCK_DGRAM, 0)) < 0){

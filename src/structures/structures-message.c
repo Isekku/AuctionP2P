@@ -59,6 +59,22 @@ int size_liste_infos(struct liste_infos *infos){
     return 1 + size_liste_infos(infos->suivant);
 }
 
+int remove_suivant_liste_infos(struct liste_infos **infos, uint16_t id) {
+    if (*infos == NULL) return 0;
+
+    if ((*infos)->info->id == id) {
+        struct liste_infos *temp = *infos;
+        *infos = (*infos)->suivant;
+
+        free(temp->info);
+        free(temp);
+        return 1;
+    }
+
+    return remove_suivant_liste_infos(&(*infos)->suivant, id);
+}
+
+
 int add_suivant_liste_ids(struct liste_ids **ids, uint16_t id){
     if(*ids == NULL){
         *ids = malloc(sizeof(struct liste_ids));
