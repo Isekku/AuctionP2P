@@ -18,6 +18,8 @@
 #include "../../include/structures/structures-fonctions.h"
 #include "../../include/structures/structures-message.h"
 
+#include "../../include/consensus/superviseur.h"
+
 #define BUFSIZE 1024
 
 int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int cpt, int prix, struct liste_encheres **encheres_actif, uint32_t *numvSupervise, int *isSuperviseur){
@@ -36,6 +38,7 @@ int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
         goto error;
     }
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
+    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length);
 
     add_suivant_liste_encheres(encheres_actif, numv, prix, id);
 
@@ -49,7 +52,7 @@ int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
         return -1;
 }
 
-int verifier_validite_nouveau_prix(int sock_perso_udp, struct sockaddr_in6 addr_enchere, struct liste_encheres **enchere_actifs, struct enchere *reponse){
+int verifier_validite_nouveau_prix(int sock_perso_udp, int id, struct sockaddr_in6 addr_enchere, struct liste_encheres **enchere_actifs, struct enchere *reponse){
     puts("J'ai reçu une proposition, je fais voir si elle est valide ou pas");
 
     uint32_t prix_actuel = retourne_liste_prix_liste_enchere(*enchere_actifs, reponse->numero)->prix;
@@ -82,6 +85,7 @@ int verifier_validite_nouveau_prix(int sock_perso_udp, struct sockaddr_in6 addr_
     }
 
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
+    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length);
 
     puts("Message envoyé avec succès. Peut-être l'enchère à été mis à jour");
     free(message);

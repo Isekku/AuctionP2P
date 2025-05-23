@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <net/if.h>
 #include "../include/messages.h"
+#include "../include/structures/structures-fonctions.h"
 
 #define KEY_SIZE 113
 
@@ -47,6 +48,7 @@
         *length += 20 + KEY_SIZE;
         return 0;
     }
+
 
 // Le message de demande de liaison un octet avec code 3
 uint8_t* create_join_request(size_t *length) {
@@ -248,7 +250,8 @@ uint8_t* create_peers_disappearance(size_t *length, uint16_t id, uint16_t nb) {
 // Message code 1 envoyé par un pair P au superviseur Q
 uint8_t* create_consensus_peer_message(size_t *length, uint16_t id, const uint8_t *mess, uint8_t lmess) {
     //Version sans sécurité, LSIG = 0 et SIG est absent
-    uint8_t lsig = 0;
+    uint8_t *sig = (u_int8_t *)"signature123";
+    uint8_t lsig = strlen((char *)sig);
     uint8_t *buffer = malloc(5 + lmess + lsig); // code 1 + id 2 + lmess 1 + mess lmess + lsig 1 + sig lsig
     if(buffer == NULL) {
         return NULL;
@@ -265,16 +268,53 @@ uint8_t* create_consensus_peer_message(size_t *length, uint16_t id, const uint8_
 
     buffer[4 + lmess] = lsig; //Position de lsig
     
-    *length = 4 + lmess;
+    memcpy(buffer+5+lmess,sig,lsig);
+
+    *length = 5 + lmess + lsig;
     
     return buffer;
 }
 
+
+uint8_t* concat_for_consensus_2(size_t *length,struct liste_pairs *pairs,uint8_t *mess,int limit){
+    struct liste_pairs *temp = pairs;
+    int offset = *length;
+    int compteur = 0;// Limite a 3 si limit est vrai
+
+    while(temp != NULL) {
+
+        compteur++;
+
+        if(limit==1){
+            if(compteur>3) break;
+        }
+        //ID du pair
+        uint16_t id_network = htons(temp->pair->id);
+        memcpy(mess + offset, &id_network, 2);
+        offset += 2;
+        
+        // LSIG
+        uint8_t lsig = strlen(temp->pair->sig);
+        mess[offset++] = lsig;
+        
+        // SIG
+        memcpy(mess+ offset, temp->pair->sig, lsig);
+        offset += lsig;
+        
+        temp = temp->suivant;
+    }
+
+    *length = offset;
+
+    return mess;
+    
+}
+
 // Message code 2 envoyé par le superviseur Q aux pairs
-uint8_t* create_consensus_supervisor_message(size_t *length, uint16_t id, const uint8_t *mess, uint8_t lmess, uint16_t nb) {
+uint8_t* create_consensus_supervisor_message(size_t *length, uint16_t id, const uint8_t *mess, uint8_t lmess, uint16_t nb, char *sig, struct liste_pairs *pairs) {
     //Version sans sécurité, LSIG = 0 et SIG est absent
     uint8_t lsig = 0;
-    uint8_t *buffer = malloc(7 + lmess); // code 1 + id 2 + lmess 1 + mess lmess + lsig 1 + sig lsig + nb 2
+    uint8_t *buffer = malloc(7 + lmess + strlen(sig) + strlen((char *)mess) + size_of_code_2_format(pairs)); // code 1 + id 2 + lmess 1 + mess lmess + lsig 1 + sig lsig + nb 2 + taille des format a concatener
     if(buffer == NULL) {
         return NULL;
     }
@@ -295,5 +335,30 @@ uint8_t* create_consensus_supervisor_message(size_t *length, uint16_t id, const 
     
     *length = 7 + lmess + lsig;
     
-    return buffer;
+    return concat_for_consensus_2(length,pairs,buffer,1);
 }
+
+
+//Message de code 20 
+uint8_t * create_large_consensus_supervisor_message(size_t *length, uint16_t id, uint16_t nb, struct liste_pairs *pairs){
+    uint8_t lsig = 0;
+    uint8_t *buffer = malloc(5 + size_of_code_2_format(pairs));
+    
+    if(buffer == NULL) {
+        printf("ERREUR: malloc\n");
+        return NULL;
+    }
+    
+    buffer[0] = 20;
+    
+    uint16_t id_network = htons(id);
+    memcpy(buffer+1, &id_network, 2);
+    
+    uint16_t nb_network = htons(nb);
+    memcpy(buffer+3, &nb_network, 2);
+
+    *length = 5;
+
+    return concat_for_consensus_2(length, pairs, buffer, 0);
+}
+

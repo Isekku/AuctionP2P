@@ -18,6 +18,8 @@
 #include "../../include/structures/structures-fonctions.h"
 #include "../../include/structures/structures-message.h"
 
+#include "../../include/consensus/superviseur.h"
+
 #define BUFSIZE 1024
 
 int envoi_proposition(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int numv, int prix){
@@ -35,6 +37,7 @@ int envoi_proposition(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int 
         goto error;
     }
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
+    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length);
 
     free(message);
     return 1;

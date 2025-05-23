@@ -8,6 +8,8 @@
 #include <sys/select.h> 
 #include <sys/time.h>  
 #include <unistd.h>   
+#include "../include/consensus/supervise.h"
+#include "../include/consensus/superviseur.h"
 
 #include "../include/messages.h"
 #include "../include/gestion_envoi_message.h"
@@ -107,11 +109,22 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
     
     signal(SIGINT, sigint_handler);
     while(!stop){
+        tempfds = initial;
         affiche_etat_courant(*id, *infos);
         affiche_enchere_courant(*encheres_actifs);
         puts("Je vérifie si on m'a envoyé un message...");
+        printf("Sockets surveillées: perso_udp=%d, perso_tcp=%d, liaison=%d, enchere=%d, max=%d\n", 
+        sock_perso_udp, sock_perso_tcp, sock_liaison, sock_enchere, max);
 
-        int ready = select(max + 1, &tempfds, NULL, NULL, delai_temp);
+// Juste avant le select
+        printf("FD_ISSET avant select: ");
+        printf("FD_ISSET avant select: ");
+            for(int i = 0; i <= max; i++) {
+            if(FD_ISSET(i, &tempfds)) printf("%d ", i);
+                }
+            printf("\n");
+
+        int ready = select(max + 1, &tempfds, NULL, NULL, NULL);
         if(ready == -1) goto error;
         else if(ready == 0) {
             if(compte_warning == 1){
@@ -135,6 +148,13 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
 
         for(int sock = 0; sock < max+1; sock++){
             if(FD_ISSET(sock, &tempfds)){
+                printf("Activité détectée sur socket %d", sock);
+                if(sock == sock_liaison) printf(" (socket liaison multicast)");
+                else if(sock == sock_perso_udp) printf(" (socket perso UDP)");
+                else if(sock == sock_perso_tcp) printf(" (socket perso TCP)");
+                else if(sock == sock_enchere) printf(" (socket enchère)");
+                printf("\n");
+                int recvlength;
                 uint8_t mess_recv[BUFSIZE];
                 struct sockaddr_in6 addr_pair = {0};
                 socklen_t addr_pair_len = sizeof(addr_pair);
@@ -173,7 +193,9 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                     }
                 }
                 else {
-                    if(recvfrom(sock, mess_recv, BUFSIZE, 0,(struct sockaddr *) &addr_pair, &addr_pair_len) < 0){
+                    recvlength = recvfrom(sock, mess_recv, BUFSIZE, 0,(struct sockaddr *) &addr_pair, &addr_pair_len);
+                    printf("Reçu %d octets de ", recvlength);
+                    if( recvlength< 0){
                         perror("Erreur lors de la réception du message sur les socket UDP");
                         goto error;
                     }
@@ -186,16 +208,20 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                     continue;
                 }
 
-                if(reponse == NULL){
-                    fprintf(stderr, "Erreur lors de la conversion du message réseau en structure\n");
-                    goto error;
-                }
-
                 printf("Il s'agit d'un message de code %d\n", reponse->code);
 
                 switch(reponse->code){
                     case 1: break;
-                    case 2: break;
+                    case 2: {
+                        printf("j'ai recu un code 2 !");
+                        printf("Contenu brut du message (%d octets) :\n",recvlength);
+                        for(int i = 0; i < recvlength; i++) {
+                            printf("%02x ", mess_recv[i]);
+                            if((i + 1) % 16 == 0) printf("\n"); // Nouvelle ligne tous les 16 octets
+                        }
+                        printf("\n");
+                        break;
+                    }
                     case 3: {
                         if((nouveau_participant(sock_perso_udp, *id, addr_perso, addr_pair)) == -1) goto error;
                         else break;
@@ -222,10 +248,12 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                         goto error;
                     }
                     case 8: {
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
                         if(mise_en_place_enchere(encheres_actifs, reponse->message->enchere) == -1) goto error;
                         else break;
                     }
                     case 9: {
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
                         if(isSuperviseur && numvSupervise == reponse->message->enchere->numero){
                             verifier_validite_nouveau_prix(sock_perso_udp, addr_enchere, encheres_actifs, reponse->message->enchere);
                             compte_warning = 0;
@@ -233,30 +261,52 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                         else break; 
                     }
                     case 10: {
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
                         if(mise_a_jour_enchere(encheres_actifs, reponse->message->enchere) == -1) goto error;
                         else break;
                     }
                     case 11: {
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
                         puts("Bon, j'ai reçu un warning du superviseur... Je devrais peut être miser encore juste au cas où...");
                         break;
                     }
                     case 12: {
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
                         remove_suivant_liste_encheres(encheres_actifs, reponse->message->enchere->numero);
                         puts("Bah c'est bon j'ai enlevé l'enchère de mon truc");
                         break;
                     }
                     case 13: {
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
                         puts("Au revoir la pair !");
                         retirer_pair_liste(infos, encheres_actifs, reponse->message->enchere);
                         break;
                     }
                     case 14: {
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
                         puts("Le pair à refusé le message car concurrence");
                         break;
                     }
                     case 15: {
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
                         puts("Le pair à refusé le message mais je l'ajoute quand même à la liste au cas où y'a un gars qui quitte t'as capté");
                         change_prix_liste_encheres(encheres_actifs, reponse->message->enchere->numero, reponse->message->enchere->prix, reponse->message->enchere->id);
+                        break;
+                    }
+                    case 16: {
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
+                        break;
+                    };
+                    case 17: {
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
+                        break;
+                    };
+                    case 18: {
+                        printf("Message code 18 reçu ! ID superviseur : %d, Nombre de pairs: %d\n", reponse->message->enchere->id, reponse->message->enchere->numero);
+                        supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
+                        break;
+                    };
+                    case 20: {
                         break;
                     }
                 }

@@ -18,9 +18,9 @@
 #include "../../include/structures/structures-fonctions.h"
 #include "../../include/structures/structures-message.h"
 
-#define BUFSIZE 1024
+#include "../../include/consensus/superviseur.h"
 
-#include <signal.h>
+#define BUFSIZE 1024
 
 int envoi_desistement_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id){
     size_t length;
@@ -35,6 +35,8 @@ int envoi_desistement_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enche
     }
 
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
+    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length);
+
     free(message);
     return 0;
 

@@ -44,6 +44,9 @@ uint8_t* create_peers_disappearance(size_t *length, uint16_t id, uint16_t nb);
 uint8_t* create_consensus_peer_message(size_t *length, uint16_t id, const uint8_t *mess, uint8_t lmess);
 
 // Message code 2 envoyé par le superviseur Q aux pairs (processus de consensus)
-uint8_t* create_consensus_supervisor_message(size_t *length, uint16_t id, const uint8_t *mess, uint8_t lmess, uint16_t nb);
+uint8_t* create_consensus_supervisor_message(size_t *length, uint16_t id, const uint8_t *mess, uint8_t lmess, uint16_t nb, char *sig, struct liste_pairs *pairs);
 
-#endif /* MESSAGES_H */
+//Message de code 20 envoyé par le superviseur Q aux pairs (processus de consensus)
+uint8_t * create_large_consensus_supervisor_message(size_t *length, uint16_t id, uint16_t nb, struct liste_pairs *pairs);
+
+#endif 

@@ -81,7 +81,7 @@ int create_socket_enchere(int *sock_enchere,struct sockaddr_in6 *addr_enchere, c
         return -1;
 }
 
-int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso, struct liste_infos **info_pairs_liste, int *sock_enchere, struct sockaddr_in6 *addr_enchere){
+int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso, struct liste_infos **info_pairs_liste, int *sock_enchere, struct sockaddr_in6 *addr_enchere, char *interface){
     
     //Je lui transmet mes informations et l'identifiant que j'aimerais avoir
     int sock_tcp = -1;
@@ -184,7 +184,7 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
 
         struct ipv6_mreq mreq;
         inet_pton(AF_INET6, "ff16::1", &mreq.ipv6mr_multiaddr);
-        mreq.ipv6mr_interface = if_nametoindex("lo0");
+        mreq.ipv6mr_interface = if_nametoindex(interface);
 
         if (setsockopt(*sock_enchere, IPPROTO_IPV6, IPV6_JOIN_GROUP, &mreq, sizeof(mreq)) < 0) {
             perror("Erreur lors de l'adhésion au groupe multicast de l'enchère");
@@ -213,7 +213,7 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
         return -1;
 }
 
-int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso, struct liste_infos **infos, int *sock_enchere, struct sockaddr_in6 *addr_enchere){
+int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso, struct liste_infos **infos, int *sock_enchere, struct sockaddr_in6 *addr_enchere, char *interface){
     //Réception des infos des pairs
 
     struct info *info = NULL;
@@ -226,7 +226,7 @@ int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso,
 
     if(reponse->code == 4){
         info = reponse->message->rejoindre_enchere->info;
-        if(connexion_vers_client_present(id, key, info, addr_perso, infos, sock_enchere, addr_enchere) == -1) goto error;
+        if(connexion_vers_client_present(id, key, info, addr_perso, infos, sock_enchere, addr_enchere, interface) == -1) goto error;
     }
     else return -1; //TODO : Gérer le cas où je reçois un code indésirable
 
@@ -267,7 +267,7 @@ int rejoindre_enchere(int sock_perso, struct sockaddr_in6 addr_perso, struct soc
         }
         else if(ready > 0){
             if(FD_ISSET(sock_perso, &tempfds)){
-                if((reception_info(sock_perso, id, "Les sanglots longs des violons de l'automnes blessent mon coeur d'une longueur monotone tout suffoquant blemme quand sonne l'heure je me souviens des jours anciens et je pleures :(", addr_perso, infos, sock_enchere, addr_enchere)) == -1) goto error;
+                if((reception_info(sock_perso, id, "Les sanglots longs des violons de l'automnes blessent mon coeur d'une longueur monotone tout suffoquant blemme quand sonne l'heure je me souviens des jours anciens et je pleures :(", addr_perso, infos, sock_enchere, addr_enchere, interface)) == -1) goto error;
                 free(mess);
                 return 1;
             }

@@ -15,7 +15,7 @@
  * 
  * @return 1 en cas de succès, -1 sinon.
  */
-int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso, struct liste_infos **info_pairs_liste, int *sock_enchere, struct sockaddr_in6 *addr_enchere);
+int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso, struct liste_infos **info_pairs_liste, int *sock_enchere, struct sockaddr_in6 *addr_enchere, char *interface);
 
 /**
  * Reçoit un message UDP contenant les informations d’un pair.
@@ -32,7 +32,7 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
  * 
  * @return 1 en cas de succès, -1 en cas d’erreur ou de message inattendu.
  */
-int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso, struct liste_infos **infos, int *sock_enchere, struct sockaddr_in6 *addr_enchere);
+int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso, struct liste_infos **infos, int *sock_enchere, struct sockaddr_in6 *addr_enchere, char *interface);
 
 /**
  * Tente de rejoindre une enchère en envoyant une requête de code 3 via UDP.

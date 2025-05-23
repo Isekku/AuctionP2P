@@ -49,7 +49,8 @@ int get_all_pairs(int nb, uint8_t *buffer, struct liste_pairs **liste_pairs){
             return -1;
         }
 
-        memcpy(sig_pair, buffer + 2, lsig_pair);
+
+        memcpy(sig_pair, buffer + 3, lsig_pair);
         sig_pair[lsig_pair] = '\0';
 
         if(add_suivant_liste_pairs(liste_pairs, id_pair, sig_pair) == -1){
@@ -57,8 +58,9 @@ int get_all_pairs(int nb, uint8_t *buffer, struct liste_pairs **liste_pairs){
             perror("Erreur lors de l'ajout d'un élément dans la liste des pairs");
             return -1;
         };
+        free(sig_pair); // AJOUT A CAUSE DU SEGMENTATION FAULT
 
-        buffer += (2 + lsig_pair); // On fait un décalage de lsig_pair en plus pour être à la position du consesus_pair suivant
+        buffer += (2 + 1 + lsig_pair); // On fait un décalage de lsig_pair en plus pour être à la position du consesus_pair suivant
     }
     return 0;
 }
@@ -270,41 +272,53 @@ int get_all_ids(int nb, uint8_t *buffer, struct liste_ids **liste_ids){
  * @param buffer Le message initial avancé d'un octet (car le code est déjà en notre possession)
  */
 struct enchere *make_struct_enchere(int code, uint8_t *buffer){
-    struct enchere *res;
-    struct liste_ids *pairs = NULL;
 
+    
+    struct enchere *res = NULL;
+    struct liste_ids *pairs = NULL;
     uint16_t id = 0;
     uint32_t numv = 0;
     uint32_t prix = 0;
-
-    if((res = malloc(sizeof(struct enchere))) == NULL){
+    
+   
+    res = malloc(sizeof(struct enchere));
+    
+    
+    if(res == NULL){
         perror("Erreur lors de l'allocation de la structure enchère");
         goto error;
     }
-
+    
+   
     id = convert_to_uint16(buffer);
 
+    
     if(code != 18 && code != 13){
+       
         numv = convert_to_uint32(buffer+2);
         if(code != 16 && code != 17) prix = convert_to_uint32(buffer+2+4);
     }
     else if(code == 18){
-        uint16_t nb = convert_to_uint16(buffer+2); //Décalage de 2 dans le cas où code = 18 parce que c'est NB qui se trouve direct à côté.
-        uint8_t *pairs_list = buffer+2+2;
-        if((get_all_ids(nb, pairs_list, &pairs)) == -1) goto error;
+      
+        uint16_t nb = convert_to_uint16(buffer+2);
+
+        res->numero = nb;  // Stocker NB dans numero
+       
+        // PAS d'appel à get_all_ids
     }
 
     res->id = id;
-    res->numero = numv;
+    if(code != 18) res->numero = numv;  // Déjà fait pour code 18
     res->prix = prix;
     res->id_pairs = pairs;
 
     return res;
+    
+error:
 
-    error:
-        if(res != NULL) free_enchere(res);
-        if (pairs != NULL) free_liste_ids(pairs);
-        return NULL;
+    if(res != NULL) free_enchere(res);
+    if(pairs != NULL) free_liste_ids(pairs);
+    return NULL;
 }
 
 
@@ -315,18 +329,39 @@ struct enchere *make_struct_enchere(int code, uint8_t *buffer){
  * @return un struct consensus si le code vaut 1 ou 2, un struct rejoindre_enchere si le code est vaut 4, 5, 6, 7 ou un struct enchere si le code est entre 8 et 18.
  */
 contenu_message *code_to_contenu_message(int code, uint8_t *buffer){
+  
+    
     assert(buffer != NULL);
+    
+    if(code == 3 || code == 50) {
+        printf("Code 3 ou 50, return NULL\n");
+        return NULL;
+    }
+    
+   
     contenu_message *contenu = malloc(sizeof(contenu_message));
+  
+    
     if(contenu == NULL){
         perror("Erreur lors de l'allocation de contenu_message");
         return NULL;
     }
-
-    if(code == 1 || code == 2) contenu->consensus = make_struct_consensus(code, buffer);
-    else if(code == 3 || code == 50) return NULL;
-    else if((code >= 4 && code <= 7) || code == 51) contenu->rejoindre_enchere = make_struct_rejoindre_enchere(code, buffer);
-    else if(code >= 8 && code <= 18) contenu->enchere = make_struct_enchere(code, buffer);
-
+    
+    if(code == 1 || code == 2) {
+       
+        contenu->consensus = make_struct_consensus(code, buffer);
+    }
+    else if((code >= 4 && code <= 7) || code == 51) {
+      
+        contenu->rejoindre_enchere = make_struct_rejoindre_enchere(code, buffer);
+    }
+    else if(code >= 8 && code <= 18) {
+       
+        contenu->enchere = make_struct_enchere(code, buffer);
+       
+    }
+    
+   
     return contenu;
 }
 
@@ -337,21 +372,49 @@ contenu_message *code_to_contenu_message(int code, uint8_t *buffer){
  * @return La structure message du message donné en argument sous forme réseau
  */
 struct message *reseau_to_structure(uint8_t *buffer){
+   
     assert(buffer != NULL);
-    struct message *res;
     
+    struct message *res;
     uint8_t code = buffer[0];
+   
+    
+   
     contenu_message *contenu = code_to_contenu_message(code, buffer+1);
-
+   
+    
+   
     res = malloc(sizeof(struct message));
+    
+    
     if(res == NULL){
-        perror("Erreur lors de l'allocation d'une struct message");
-        free_contenu_message(contenu, code);
+        
+        if(contenu != NULL) {
+            free_contenu_message(contenu, code);
+        }
         return NULL;
     }
-
+    
+  
     res->code = code;
     res->message = contenu;
-
+    
+    
     return res;
+}
+
+int size_of_code_2_format(struct liste_pairs *pairs){
+    printf("size of code 2");
+    int size = 0;
+    struct liste_pairs * temp = pairs;
+
+    while(temp!=NULL){
+        size+=1;//Pour id 
+        size+= strlen(temp->pair->sig);// la sig
+        size+=1; //Pour LSIG
+        temp = temp->suivant;
+    }
+
+    return size;
+
 }

@@ -26,7 +26,14 @@ int add_suivant_liste_pairs(struct liste_pairs **pairs, uint16_t id, char *sig){
         }
         memset((*pairs)->pair, 0, sizeof(struct consensus_pair));
         (*pairs)->pair->id = id;
-        (*pairs)->pair->sig = sig;
+        (*pairs)->pair->sig = malloc(strlen(sig) + 1);
+        if((*pairs)->pair->sig == NULL) { // JE FAIS UNE COPIE AU LIEU DE DIRECTMENT ALOUER
+            perror("Erreur allocation signature");
+            free((*pairs)->pair);
+            free(*pairs);
+            return -1;
+        }
+        strcpy((*pairs)->pair->sig, sig);
 
         (*pairs)->suivant = NULL;
         return 0;
@@ -42,11 +49,11 @@ int size_liste_pairs(struct liste_pairs *pairs){
 int add_suivant_liste_infos(struct liste_infos **infos, struct info *nouvelle_info) {
     if(*infos == NULL){
         *infos = malloc(sizeof(struct liste_infos));
-        if(infos == NULL){
+        if(*infos == NULL){
             perror("Erreu lors de l'allocation de la structure liste_infos");
             return -1;
         }
-        memset(*infos, 0, sizeof(struct info));
+        memset(*infos, 0, sizeof(struct liste_infos));  
         (*infos)->info = nouvelle_info;
         (*infos)->suivant = NULL;
         return 0;
@@ -309,5 +316,21 @@ void free_message(struct message *input){
     if(input != NULL){
         if(input->message != NULL) free_contenu_message(input->message, input->code);
         free(input);
+    }
+}
+
+int size_pair(struct consensus_pair pair){
+    return 3 + strlen(pair.sig);
+}
+
+struct consensus_pair *get_pair_at_index(struct liste_pairs *pairs,int index){
+    if(pairs==NULL || pairs->pair == NULL){
+        return NULL;
+    }
+    else if(index<=0){
+        return pairs->pair;
+    }
+    else{
+        return get_pair_at_index(pairs->suivant,index-1);
     }
 }

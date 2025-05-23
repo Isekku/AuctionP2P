@@ -100,6 +100,8 @@ int add_suivant_prix_dominant(struct prix_dominant **liste_prix, uint16_t id, ui
 int size_liste_pairs(struct liste_pairs *pairs);
 int size_liste_infos(struct liste_infos *infos);
 int size_liste_ids(struct liste_ids *ids);
+int size_pair(struct consensus_pair pair);
+struct consensus_pair *get_pair_at_index(struct liste_pairs *pairs,int index);
 
 int remove_suivant_liste_infos(struct liste_infos **infos, uint16_t id);
 int remove_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numv);

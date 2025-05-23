@@ -18,6 +18,8 @@
 #include "../../include/structures/structures-fonctions.h"
 #include "../../include/structures/structures-message.h"
 
+#include "../../include/consensus/superviseur.h"
+
 #define BUFSIZE 1024
 
 int envoi_warning(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int numv, struct liste_encheres *encheres_actifs){
@@ -34,6 +36,8 @@ int envoi_warning(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
     }
 
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
+    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length);
+
     free(message);
     return 1;
 
@@ -42,7 +46,7 @@ int envoi_warning(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
         return -1;
 }
 
-int envoi_fin_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int numv, struct liste_encheres **encheres_actifs){
+int envoi_fin_enchere(int sock_perso_udp, int id, struct sockaddr_in6 addr_enchere, int numv, struct liste_encheres **encheres_actifs){
     puts("Bon bah y'a personne qui a les corrones de mettre plus donc il y'a un gagnant !");
 
     struct prix_dominant *gagnant = retourne_liste_prix_liste_enchere(*encheres_actifs, numv);
@@ -61,6 +65,7 @@ int envoi_fin_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int 
     }
 
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
+    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length);
 
     remove_suivant_liste_encheres(encheres_actifs, numv);
 

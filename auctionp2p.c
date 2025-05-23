@@ -160,6 +160,7 @@ int main(int argc, char **argv){
     if((sock_liaison = create_socket(argv[3], atoi(argv[4]), 1, &addr_liaison, 0, interface)) == -1) goto error;
     printf("Socket liaison (%d) avec adresse : ", sock_liaison);
     print_adresse(&addr_liaison);
+    printf("Socket liaison abonnée au multicast ff02::1\n");
 
     int join = rejoindre_enchere(sock_perso_udp, addr_perso, addr_liaison, &info_pairs, &id, &sock_enchere, &addr_enchere, interface);
     if(join == -1) goto error;
