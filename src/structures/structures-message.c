@@ -74,6 +74,20 @@ int remove_suivant_liste_infos(struct liste_infos **infos, uint16_t id) {
     return remove_suivant_liste_infos(&(*infos)->suivant, id);
 }
 
+int remove_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numv){
+    if (*encheres == NULL) return 0;
+
+    if ((*encheres)->numero == numv) {
+        struct liste_encheres *temp = *encheres;
+        *encheres = (*encheres)->suivant;
+
+        free(temp);
+        return 1;
+    }
+
+    return remove_suivant_liste_encheres(&(*encheres)->suivant, numv);
+}
+
 
 int add_suivant_liste_ids(struct liste_ids **ids, uint16_t id){
     if(*ids == NULL){
@@ -97,7 +111,7 @@ int size_liste_ids(struct liste_ids *ids){
     return 1 + size_liste_ids(ids->suivant);
 }
 
-int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero, uint32_t prix){
+int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero, uint32_t prix, uint16_t id){
     if(*encheres == NULL){
         *encheres = malloc(sizeof(struct liste_encheres));
         if(*encheres == NULL){
@@ -106,28 +120,36 @@ int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero
         }
         memset(*encheres, 0, sizeof(struct liste_encheres));
 
+        (*encheres)->id = id;
         (*encheres)->numero = numero;
         (*encheres)->prix = prix;
         (*encheres)->suivant = NULL;
 
         return 0;
     }
-    else return add_suivant_liste_encheres(&(*encheres)->suivant, numero, prix);
+    else return add_suivant_liste_encheres(&(*encheres)->suivant, numero, prix, id);
 }
 
-int change_prix_liste_encheres(struct liste_encheres **encheres_actif, uint32_t numv, uint32_t prix) {
+int change_prix_liste_encheres(struct liste_encheres **encheres_actif, uint32_t numv, uint32_t prix, uint16_t id) {
     if (*encheres_actif == NULL) return 0;
 
     if ((*encheres_actif)->numero == numv) {
+        (*encheres_actif)->id = id;
         (*encheres_actif)->prix = prix;
         return 1;
     }
 
-    return change_prix_liste_encheres(&(*encheres_actif)->suivant, numv, prix);
+    return change_prix_liste_encheres(&(*encheres_actif)->suivant, numv, prix, id);
 }
 
 uint32_t retourne_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv){
     if(encheres_actifs->numero == numv) return encheres_actifs->prix;
+    else if(encheres_actifs->suivant == NULL) return 0;
+    else return retourne_prix_liste_enchere(encheres_actifs->suivant, numv);
+}
+
+uint16_t retourne_id_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv){
+    if(encheres_actifs->numero == numv) return encheres_actifs->id;
     else if(encheres_actifs->suivant == NULL) return 0;
     else return retourne_prix_liste_enchere(encheres_actifs->suivant, numv);
 }

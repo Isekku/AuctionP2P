@@ -47,7 +47,7 @@ int envoi_proposition(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int 
 int mise_en_place_enchere(struct liste_encheres **encheres_actif, struct enchere *reponse){
     printf("Je vais mettre dans ma liste la nouvelle enchère %d avec comme prix initial %d\n", reponse->numero, reponse->prix);
 
-    if(add_suivant_liste_encheres(encheres_actif, reponse->numero, reponse->prix) == -1){
+    if(add_suivant_liste_encheres(encheres_actif, reponse->numero, reponse->prix, reponse->id) == -1){
         fprintf(stderr, "Erreur lors de l'ajout du nouvel enchère dans la liste des enchères actifs");
         goto error;
     }
@@ -61,7 +61,7 @@ int mise_en_place_enchere(struct liste_encheres **encheres_actif, struct enchere
 int mise_a_jour_enchere(struct liste_encheres **enchere_actifs, struct enchere *reponse){
     printf("Je vais mettre à jour le prix de l'enchère !\n");
 
-    if(change_prix_liste_encheres(enchere_actifs, reponse->numero, reponse->prix) == 0) puts("Bah, y'avait même pas l'enchère qui existait voyons !");
+    if(change_prix_liste_encheres(enchere_actifs, reponse->numero, reponse->prix, reponse->id) == 0) puts("Bah, y'avait même pas l'enchère qui existait voyons !");
     else puts("C'est bon le prix à changé ! (et pas le football)");
 
     return 1;

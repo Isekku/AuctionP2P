@@ -20,11 +20,12 @@
 
 #define BUFSIZE 1024
 
-int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int cpt, int prix, struct liste_encheres **encheres_actif){
+int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int cpt, int prix, struct liste_encheres **encheres_actif, uint32_t *numvSupervise, int *isSuperviseur){
     puts("Bon, je vais initialiser la vente ! Et devenir le superviseur de la mort qui tue !");
 
     size_t length;
-    uint8_t *message = create_selling_message(&length, 8, id, id ^ (cpt+1), prix);
+    uint32_t numv = id ^ (cpt+1);
+    uint8_t *message = create_selling_message(&length, 8, id, numv, prix);
     if(message == NULL){
         fprintf(stderr, "Erreur lors de la création du message d'initialisation de vente\n");
         goto error;
@@ -36,7 +37,10 @@ int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
     }
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
 
-    add_suivant_liste_encheres(encheres_actif, id ^ (cpt+1), prix);
+    add_suivant_liste_encheres(encheres_actif, id ^ (cpt+1), prix, id);
+
+    *numvSupervise = numv;
+    *isSuperviseur = 1;
 
     free(message);
     return 1;
@@ -69,7 +73,7 @@ int verifier_validite_nouveau_prix(int sock_perso_udp, struct sockaddr_in6 addr_
             fprintf(stderr, "Erreur lors de la création du message de code 14\n");
             goto error;
         }
-        change_prix_liste_encheres(enchere_actifs, reponse->numero, reponse->prix);
+        change_prix_liste_encheres(enchere_actifs, reponse->numero, reponse->prix, reponse->id);
     }
 
     if(sendto(sock_perso_udp, message, length, 0, (struct sockaddr *) &addr_enchere, sizeof(addr_enchere)) < 0){

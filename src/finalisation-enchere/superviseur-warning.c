@@ -1,0 +1,76 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <sys/select.h> 
+#include <sys/time.h>  
+#include <unistd.h>   
+
+#include "../../include/messages.h"
+
+#include "../../include/rejoindre-enchere/nouveau-pair.h"
+#include "../../include/rejoindre-enchere/pair-deja-present.h"
+
+#include "../../include/structures/structures-affichage.h"
+#include "../../include/structures/structures-fonctions.h"
+#include "../../include/structures/structures-message.h"
+
+#define BUFSIZE 1024
+
+int envoi_warning(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int numv, struct liste_encheres *encheres_actifs){
+    puts("Bon, personne ne m'a envoyé de proposition ! J'vais m'énerver je vais leur envoyer un avertissement...");
+
+    size_t length;
+    uint8_t *message = create_selling_message(&length, 11, id, numv, retourne_prix_liste_enchere(encheres_actifs, numv));
+    if(message == NULL){
+        goto error;
+    }
+
+    if(sendto(sock_perso_udp, message, length, 0, (struct sockaddr *) &addr_enchere, sizeof(addr_enchere)) < 0){
+        perror("Erreur lors de l'envoi du message de code 11\n");
+        goto error;
+    }
+
+    //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
+
+    free(message);
+    return 1;
+
+    error:
+        if(message != NULL) free(message);
+        return -1;
+}
+
+int envoi_fin_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int numv, struct liste_encheres **encheres_actifs){
+    puts("Bon bah y'a personne qui a les corrones de mettre plus donc il y'a un gagnant !");
+
+    uint16_t id_gagnant = retourne_id_liste_enchere(*encheres_actifs, numv);
+    uint32_t prix_enchere = retourne_prix_liste_enchere(*encheres_actifs, numv);
+    printf("Il s'agit de : %u, qui remporte l'enchère parce qu'il a mis %u euros en jeu !\n", id_gagnant, prix_enchere);
+
+    size_t length;
+    uint8_t *message = create_selling_message(&length, 12, id_gagnant, numv, prix_enchere);
+    if(message == NULL){
+        fprintf(stderr, "Erreur lors de l'envoi du code 12\n");
+        goto error;
+    }
+
+    if(sendto(sock_perso_udp, message, length, 0,(struct sockaddr *) &addr_enchere, sizeof(addr_enchere)) < 0){
+        perror("Erreur lors de l'envoi du message de code 12");
+        goto error;
+    }
+
+    //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
+
+    remove_suivant_liste_encheres(encheres_actifs, numv);
+
+    free(message);
+    return 1;
+
+    error:
+        if(message != NULL) free(message);
+        return -1;
+}

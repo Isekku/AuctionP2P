@@ -135,7 +135,7 @@ int main(int argc, char **argv){
     int id = atoi(argv[5]);
     printf("Voici l'id que je veux : %d\n", id);
     int cpt = 0;
-    int isSuperviseur = 0;
+    uint32_t isSuperviseur = -1;
 
     int sock_perso_udp = -1;
     int sock_perso_tcp = -1;

@@ -16,6 +16,8 @@
 
 #include "../include/suppression-enchere/pair-encore-present.h"
 
+#include "../include/finalisation-enchere/superviseur-warning.h"
+
 #include "../include/deroulement-enchere/participant-enchere.h"
 #include "../include/deroulement-enchere/superviseur-enchere.h"
 
@@ -61,7 +63,7 @@ void affiche_enchere_courant(struct liste_encheres *enchere_actif){
     afficher_liste_enchere(enchere_actif);
 }
 
-int gestion_message(int *id, int *isSuperviseur, struct liste_infos **infos, struct liste_encheres **encheres_actifs, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
+int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos, struct liste_encheres **encheres_actifs, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
     struct info info_perso = {0};
     info_perso.id = *id;
     info_perso.ip = addr_perso.sin6_addr;
@@ -88,17 +90,42 @@ int gestion_message(int *id, int *isSuperviseur, struct liste_infos **infos, str
     if (sock_enchere > max) max = sock_enchere;
 
     tempfds = initial;
+
+    int compte_warning = 0;
+    int isSuperviseur = 0;
     
     signal(SIGINT, sigint_handler);
     while(!stop){
         affiche_etat_courant(*id, *infos);
         affiche_enchere_courant(*encheres_actifs);
         puts("Je vérifie si on m'a envoyé un message...");
-        int ready = select(max + 1, &tempfds, NULL, NULL, NULL);
+
+        struct timeval *delai_temp = NULL;
+        if(isSuperviseur == 1){
+            delai_temp = malloc(sizeof(struct timeval));
+            memset(delai_temp, 0, sizeof(struct timeval));
+            delai_temp->tv_sec = 10;
+            delai_temp->tv_usec = 0;
+            puts("J'ai bien initialisé le délai entre les ventes");
+        }
+
+        int ready = select(max + 1, &tempfds, NULL, NULL, delai_temp);
         if(ready == -1) goto error;
         else if(ready == 0) {
-            puts("select à échoué à sa tâche :(");
-            continue;
+            if(compte_warning == 1){
+                if(envoi_fin_enchere(sock_perso_udp, addr_enchere, *numvSupervise, encheres_actifs) < 0){
+                    goto error;
+                }
+                compte_warning = 0;
+                isSuperviseur = 0;
+                delai_temp = NULL;
+            }
+            else {
+                if(envoi_warning(sock_perso_udp, addr_enchere, *id, *numvSupervise, *encheres_actifs) < 0){
+                    goto error; 
+                }
+                compte_warning++;
+            }
         } //TODO : Gérer peut être ce cas avec un protocole à suivre
 
         for(int sock = 0; sock < max+1; sock++){
@@ -171,12 +198,24 @@ int gestion_message(int *id, int *isSuperviseur, struct liste_infos **infos, str
                         else break;
                     }
                     case 9: {
-                        if(*isSuperviseur == 1) verifier_validite_nouveau_prix(sock_perso_udp, addr_enchere, encheres_actifs, reponse->message->enchere);
+                        if(isSuperviseur && *numvSupervise == reponse->message->enchere->numero){
+                            verifier_validite_nouveau_prix(sock_perso_udp, addr_enchere, encheres_actifs, reponse->message->enchere);
+                            compte_warning = 0;
+                        }
                         else break; 
                     }
                     case 10: {
                         if(mise_a_jour_enchere(encheres_actifs, reponse->message->enchere) == -1) goto error;
                         else break;
+                    }
+                    case 11: {
+                        puts("Bon, j'ai reçu un warning du superviseur... Je devrais peut être miser encore juste au cas où...");
+                        break;
+                    }
+                    case 12: {
+                        remove_suivant_liste_encheres(encheres_actifs, reponse->message->enchere->numero);
+                        puts("Bah c'est bon j'ai enlevé l'enchère de mon truc");
+                        break;
                     }
                     case 13: {
                         retirer_pair_liste(infos, reponse->message->enchere);

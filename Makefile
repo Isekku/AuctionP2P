@@ -7,6 +7,7 @@ STRUCTURES_DIR = $(SRC_DIR)/structures
 REJOINDRE_ENCHERE_DIR = $(SRC_DIR)/rejoindre-enchere
 SUPPRESSION_ENCHERE_DIR = $(SRC_DIR)/suppresion-enchere
 DEROULEMENT_ENCHERE_DIR = $(SRC_DIR)/deroulement-enchere
+FINALISATION_ENCHERE_DIR = $(SRC_DIR)/finalisation-enchere
 
 # Fichiers sources
 SRC_FILES = auctionp2p.c \
@@ -18,6 +19,7 @@ SRC_FILES = auctionp2p.c \
             $(SUPPRESSION_ENCHERE_DIR)/pair-encore-present.c \
             $(DEROULEMENT_ENCHERE_DIR)/participant-enchere.c \
             $(DEROULEMENT_ENCHERE_DIR)/superviseur-enchere.c \
+            $(FINALISATION_ENCHERE_DIR)/superviseur-warning.c \
             $(STRUCTURES_DIR)/structures-affichage.c \
             $(STRUCTURES_DIR)/structures-fonction.c \
             $(STRUCTURES_DIR)/structures-message.c
