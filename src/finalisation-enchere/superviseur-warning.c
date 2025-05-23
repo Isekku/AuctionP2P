@@ -24,8 +24,7 @@ int envoi_warning(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
     puts("Bon, personne ne m'a envoyé de proposition ! J'vais m'énerver je vais leur envoyer un avertissement...");
 
     size_t length;
-    uint8_t *message = create_selling_message(&length, 11, id, numv, retourne_liste_prix_liste_enchere(encheres_actifs, numv)->prix);
-    if(message == NULL){
+    uint8_t *message = create_selling_message(&length, 11, id, numv, retourne_liste_prix_liste_enchere(encheres_actifs, numv)->prix);    if(message == NULL){
         goto error;
     }
 
@@ -35,7 +34,6 @@ int envoi_warning(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
     }
 
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
-
     free(message);
     return 1;
 

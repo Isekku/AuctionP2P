@@ -10,6 +10,7 @@
 #include <unistd.h>   
 
 #include "../include/messages.h"
+#include "../include/gestion_envoi_message.h"
 
 #include "../include/rejoindre-enchere/nouveau-pair.h"
 #include "../include/rejoindre-enchere/pair-deja-present.h"
@@ -64,7 +65,7 @@ void affiche_enchere_courant(struct liste_encheres *enchere_actif){
     afficher_liste_enchere(enchere_actif);
 }
 
-int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos, struct liste_encheres **encheres_actifs, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
+int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres **encheres_actifs, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
     struct info info_perso = {0};
     info_perso.id = *id;
     info_perso.ip = addr_perso.sin6_addr;
@@ -80,6 +81,7 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
     fd_set initial, tempfds;
     FD_ZERO(&initial);
     
+    FD_SET(STDIN_FILENO, &initial);
     FD_SET(sock_perso_tcp, &initial);
     FD_SET(sock_perso_udp, &initial);
     FD_SET(sock_liaison, &initial);
@@ -94,6 +96,14 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
 
     int compte_warning = 0;
     int isSuperviseur = 0;
+
+    char buffer[1024];
+    int cur_size = 0;
+
+    uint32_t numvSupervise = 0;
+    int cpt = 0;
+
+    struct timeval *delai_temp = NULL;
     
     signal(SIGINT, sigint_handler);
     while(!stop){
@@ -101,20 +111,11 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
         affiche_enchere_courant(*encheres_actifs);
         puts("Je vérifie si on m'a envoyé un message...");
 
-        struct timeval *delai_temp = NULL;
-        if(isSuperviseur == 1){
-            delai_temp = malloc(sizeof(struct timeval));
-            memset(delai_temp, 0, sizeof(struct timeval));
-            delai_temp->tv_sec = 10;
-            delai_temp->tv_usec = 0;
-            puts("J'ai bien initialisé le délai entre les ventes");
-        }
-
         int ready = select(max + 1, &tempfds, NULL, NULL, delai_temp);
         if(ready == -1) goto error;
         else if(ready == 0) {
             if(compte_warning == 1){
-                if(envoi_fin_enchere(sock_perso_udp, addr_enchere, *numvSupervise, encheres_actifs) < 0){
+                if(envoi_fin_enchere(sock_perso_udp, addr_enchere, numvSupervise, encheres_actifs) < 0){
                     goto error;
                 }
                 compte_warning = 0;
@@ -122,10 +123,13 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
                 delai_temp = NULL;
             }
             else {
-                if(envoi_warning(sock_perso_udp, addr_enchere, *id, *numvSupervise, *encheres_actifs) < 0){
+                if(envoi_warning(sock_perso_udp, addr_enchere, *id, numvSupervise, *encheres_actifs) < 0){
                     goto error; 
                 }
                 compte_warning++;
+
+                delai_temp->tv_sec = 30;
+                delai_temp->tv_usec = 0;
             }
         } //TODO : Gérer peut être ce cas avec un protocole à suivre
 
@@ -134,6 +138,28 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
                 uint8_t mess_recv[BUFSIZE];
                 struct sockaddr_in6 addr_pair = {0};
                 socklen_t addr_pair_len = sizeof(addr_pair);
+
+                if(sock == STDIN_FILENO){
+                    int n;
+                    if( (n = read(STDIN_FILENO, buffer+cur_size, BUFSIZE - cur_size - 1)) < 0){
+                        perror("Erreur lors de l'écoute sur le terminal");
+                        goto error;
+                    }
+                    for(int i = cur_size; i < cur_size+n; i++){
+                        if(buffer[i] == '\n'){
+                            buffer[i] = '\0';
+                            int res = gestion_commande_terminal(buffer, sock_perso_udp, addr_enchere, *id, &numvSupervise, &isSuperviseur, &cpt, encheres_actifs, &delai_temp);
+                            if(res == -1) fprintf(stderr, "Commande non valide.\n");
+                            else if(res == 2){
+                                goto cleanup;
+                            }
+                            cur_size = 0;
+                            break;
+                        }
+                        else cur_size += n;
+                    }
+                    continue;
+                }
 
                 int sock_pair; //Cas TCP
 
@@ -152,13 +178,14 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
                         goto error;
                     }
                 }
+                
+                reponse = reseau_to_structure(mess_recv);
 
-                if(compare_sockaddr_in6(&addr_perso, &addr_pair) == 1){
+                if(reponse->code != 9 && compare_sockaddr_in6(&addr_perso, &addr_pair) == 1){
                     puts("Ah merde, c'est moi...");
                     continue;
                 }
-                
-                reponse = reseau_to_structure(mess_recv);
+
                 if(reponse == NULL){
                     fprintf(stderr, "Erreur lors de la conversion du message réseau en structure\n");
                     goto error;
@@ -199,7 +226,7 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
                         else break;
                     }
                     case 9: {
-                        if(isSuperviseur && *numvSupervise == reponse->message->enchere->numero){
+                        if(isSuperviseur && numvSupervise == reponse->message->enchere->numero){
                             verifier_validite_nouveau_prix(sock_perso_udp, addr_enchere, encheres_actifs, reponse->message->enchere);
                             compte_warning = 0;
                         }
@@ -237,6 +264,10 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
         }
 
         tempfds = initial;
+        if(delai_temp != NULL){
+            delai_temp->tv_sec = 30;
+            delai_temp->tv_usec = 0;
+        }
     }
 
     if(infos != NULL && *infos != NULL) free_liste_infos(*infos);
@@ -256,4 +287,13 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
         close(sock_liaison);
         close(sock_enchere);
         return -1;
+
+    cleanup:
+        if(infos != NULL && *infos != NULL) free_liste_infos(*infos);
+        if(reponse != NULL) free_message(reponse);
+        close(sock_perso_tcp);
+        close(sock_perso_udp);
+        close(sock_liaison);
+        close(sock_enchere);
+        return 1;
 }

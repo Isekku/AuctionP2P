@@ -134,8 +134,6 @@ int main(int argc, char **argv){
 
     int id = atoi(argv[5]);
     printf("Voici l'id que je veux : %d\n", id);
-    int cpt = 0;
-    uint32_t isSuperviseur = -1;
 
     int sock_perso_udp = -1;
     int sock_perso_tcp = -1;
@@ -166,13 +164,10 @@ int main(int argc, char **argv){
     int join = rejoindre_enchere(sock_perso_udp, addr_perso, addr_liaison, &info_pairs, &id, &sock_enchere, &addr_enchere, interface);
     if(join == -1) goto error;
 
-    else gestion_message(&id, &isSuperviseur, &info_pairs, &encheres_actif, sock_perso_udp, sock_perso_tcp, addr_perso, sock_liaison, addr_liaison, sock_enchere, addr_enchere);
+    else gestion_message(&id, &info_pairs, &encheres_actif, sock_perso_udp, sock_perso_tcp, addr_perso, sock_liaison, addr_liaison, sock_enchere, addr_enchere);
 
     return 1;
 
     error:
-        if(sock_perso_udp != -1) close(sock_perso_udp);
-        if(sock_perso_tcp != -1) close(sock_perso_tcp);
-        if(sock_liaison != -1) close(sock_liaison);
-        if(sock_enchere != -1) close(sock_enchere);
+        return -1;
 }   

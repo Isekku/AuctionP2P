@@ -103,7 +103,7 @@ int size_liste_ids(struct liste_ids *ids);
 
 int remove_suivant_liste_infos(struct liste_infos **infos, uint16_t id);
 int remove_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numv);
-int retirer_prix_dans_enchere(struct liste_encheres *encheres_actifs, uint32_t numv, uint16_t id);
+int retirer_prix_dans_enchere(struct liste_encheres *encheres_actifs, uint16_t id);
 void retirer_prix_dominant_par_id(struct prix_dominant **liste_prix, uint16_t id);
 
 int change_prix_liste_encheres(struct liste_encheres **encheres_actif, uint32_t numv, uint32_t prix, uint16_t id);

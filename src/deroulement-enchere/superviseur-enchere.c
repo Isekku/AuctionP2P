@@ -24,7 +24,7 @@ int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
     puts("Bon, je vais initialiser la vente ! Et devenir le superviseur de la mort qui tue !");
 
     size_t length;
-    uint32_t numv = id ^ (cpt+1);
+    uint32_t numv = (id << 16) | (cpt + 1);
     uint8_t *message = create_selling_message(&length, 8, id, numv, prix);
     if(message == NULL){
         fprintf(stderr, "Erreur lors de la création du message d'initialisation de vente\n");
@@ -37,7 +37,7 @@ int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
     }
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
 
-    add_suivant_liste_encheres(encheres_actif, id ^ (cpt+1), prix, id);
+    add_suivant_liste_encheres(encheres_actif, numv, prix, id);
 
     *numvSupervise = numv;
     *isSuperviseur = 1;

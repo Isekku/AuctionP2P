@@ -35,7 +35,6 @@ int envoi_desistement_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enche
     }
 
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
-
     free(message);
     return 0;
 

@@ -169,6 +169,7 @@ void retirer_prix_dominant_par_id(struct prix_dominant **liste_prix, uint16_t id
     }
 }
 
+
 int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero, uint32_t prix, uint16_t id) {
     if (*encheres == NULL) {
         *encheres = malloc(sizeof(struct liste_encheres));
@@ -199,14 +200,11 @@ int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero
     return add_suivant_liste_encheres(&(*encheres)->suivant, numero, prix, id);
 }
 
-int retirer_prix_dans_enchere(struct liste_encheres *encheres_actifs, uint32_t numv, uint16_t id) {
+int retirer_prix_dans_enchere(struct liste_encheres *encheres_actifs, uint16_t id) {
     struct liste_encheres *courant = encheres_actifs;
 
     while (courant != NULL) {
-        if (courant->numero == numv) {
-            retirer_prix_dominant_par_id(&courant->liste_prix, id);
-            return 1; 
-        }
+        retirer_prix_dominant_par_id(&courant->liste_prix, id);
         courant = courant->suivant;
     }
 
@@ -226,7 +224,7 @@ int change_prix_liste_encheres(struct liste_encheres **encheres_actif, uint32_t 
 
 struct prix_dominant *retourne_liste_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv){
     if(encheres_actifs->numero == numv) return encheres_actifs->liste_prix;
-    else if(encheres_actifs->suivant == NULL) return 0;
+    else if(encheres_actifs->suivant == NULL) return NULL;
     else return retourne_liste_prix_liste_enchere(encheres_actifs->suivant, numv);
 }
 

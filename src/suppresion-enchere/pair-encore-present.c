@@ -31,6 +31,6 @@ int retirer_pair_liste(struct liste_infos **liste_pairs, struct liste_encheres *
         puts("La pair n'était déjà pas dans l'enchère !");
     }
     else puts("Le pair à bien été retiré de la liste des pairs actif !");
-    retirer_prix_dans_enchere(*encheres_actif, message->numero, message->id);
+    retirer_prix_dans_enchere(*encheres_actif, message->id);
     return 0;
 }

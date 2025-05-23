@@ -13,6 +13,7 @@ FINALISATION_ENCHERE_DIR = $(SRC_DIR)/finalisation-enchere
 SRC_FILES = auctionp2p.c \
             $(SRC_DIR)/gestion_code.c \
             $(SRC_DIR)/messages.c \
+            $(SRC_DIR)/gestion_envoi_message.c \
             $(REJOINDRE_ENCHERE_DIR)/nouveau-pair.c \
             $(REJOINDRE_ENCHERE_DIR)/pair-deja-present.c \
             $(SUPPRESSION_ENCHERE_DIR)/pair-quittant.c \

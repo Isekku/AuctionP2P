@@ -1,0 +1,278 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <sys/select.h> 
+#include <sys/time.h>  
+#include <unistd.h>   
+
+#include "../include/messages.h"
+
+#include "../include/rejoindre-enchere/nouveau-pair.h"
+#include "../include/rejoindre-enchere/pair-deja-present.h"
+
+#include "../include/suppression-enchere/pair-encore-present.h"
+
+#include "../include/finalisation-enchere/superviseur-warning.h"
+
+#include "../include/deroulement-enchere/participant-enchere.h"
+#include "../include/deroulement-enchere/superviseur-enchere.h"
+
+#include "../include/structures/structures-affichage.h"
+#include "../include/structures/structures-fonctions.h"
+#include "../include/structures/structures-message.h"
+
+#define BUFSIZE 1024
+
+#include <signal.h>
+
+volatile sig_atomic_t stop = 0;
+
+void sigint_handler(int sig) {
+    (void)sig;  // suppress unused param warning
+    stop = 1;
+}
+
+/**
+ * Fonction permettant de comparer deux struct sockaddr_in6 et renvoie 1 s'ils sont égaux.
+ */
+int compare_sockaddr_in6(struct sockaddr_in6 *addr1, struct sockaddr_in6 *addr2) {
+    if (memcmp(&addr1->sin6_addr, &addr2->sin6_addr, sizeof(struct in6_addr)) != 0) {
+        return 0; 
+    }
+
+    if (addr1->sin6_port != addr2->sin6_port) {
+        return 0;
+    }
+
+    return 1;
+}
+
+void affiche_etat_courant(int id, struct liste_infos *infos){
+    puts("Affichage état courant :");
+    printf("ID : %d\n", id);
+    puts("Liste Infos :");
+    afficher_liste_infos(infos);
+}
+
+void affiche_enchere_courant(struct liste_encheres *enchere_actif){
+    puts("Affichage liste_enchere");
+    afficher_liste_enchere(enchere_actif);
+}
+
+int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres **encheres_actifs, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
+    struct info info_perso = {0};
+    info_perso.id = *id;
+    info_perso.ip = addr_perso.sin6_addr;
+    info_perso.port = htons(addr_perso.sin6_port);
+    strncpy(info_perso.cle, "Les sanglots longs des violons de l'automnes blessent mon coeur d'une longueur monotone tout suffoquant blemme quand sonne l'heure je me souviens des jours anciens et je pleures :(", KEY_SIZE);
+    info_perso.cle[KEY_SIZE] = '\0';
+    
+    add_suivant_liste_infos(infos, &info_perso);
+    affiche_enchere_courant(*encheres_actifs);
+
+    struct message *reponse = NULL;
+
+    fd_set initial, tempfds;
+    FD_ZERO(&initial);
+    
+    FD_SET(stdin, &initial);
+    FD_SET(sock_perso_tcp, &initial);
+    FD_SET(sock_perso_udp, &initial);
+    FD_SET(sock_liaison, &initial);
+    FD_SET(sock_enchere, &initial);
+
+    int max = sock_perso_tcp;
+    if (sock_perso_udp > max) max = sock_perso_udp;
+    if (sock_liaison > max) max = sock_liaison;
+    if (sock_enchere > max) max = sock_enchere;
+
+    tempfds = initial;
+
+    int compte_warning = 0;
+    int isSuperviseur = 0;
+
+    char buffer[1024];
+    int cur_size = 0;
+    
+    signal(SIGINT, sigint_handler);
+    while(!stop){
+        affiche_etat_courant(*id, *infos);
+        affiche_enchere_courant(*encheres_actifs);
+        puts("Je vérifie si on m'a envoyé un message...");
+
+        struct timeval *delai_temp = NULL;
+        if(isSuperviseur == 1){
+            delai_temp = malloc(sizeof(struct timeval));
+            memset(delai_temp, 0, sizeof(struct timeval));
+            delai_temp->tv_sec = 10;
+            delai_temp->tv_usec = 0;
+            puts("J'ai bien initialisé le délai entre les ventes");
+        }
+
+        int ready = select(max + 1, &tempfds, NULL, NULL, delai_temp);
+        if(ready == -1) goto error;
+        else if(ready == 0) {
+            if(compte_warning == 1){
+                if(envoi_fin_enchere(sock_perso_udp, addr_enchere, *numvSupervise, encheres_actifs) < 0){
+                    goto error;
+                }
+                compte_warning = 0;
+                isSuperviseur = 0;
+                delai_temp = NULL;
+            }
+            else {
+                if(envoi_warning(sock_perso_udp, addr_enchere, *id, *numvSupervise, *encheres_actifs) < 0){
+                    goto error; 
+                }
+                compte_warning++;
+            }
+        } //TODO : Gérer peut être ce cas avec un protocole à suivre
+
+        for(int sock = 0; sock < max+1; sock++){
+            if(FD_ISSET(sock, &tempfds)){
+                uint8_t mess_recv[BUFSIZE];
+                struct sockaddr_in6 addr_pair = {0};
+                socklen_t addr_pair_len = sizeof(addr_pair);
+
+                int sock_pair; //Cas TCP
+
+                if(sock == stdin){
+                    int n;
+                    if( (n = recv(sock, buffer+cur_size, BUFSIZE - cur_size - 1, 0)) <= 0){
+                        perror("Erreur lors de l'écoute sur le terminal");
+                        goto error;
+                    }
+                    for(int i = cur_size; i < cur_size+n; i++){
+                        if(buffer[i] == '\n'){
+                            buffer[i+1] = '\0';
+                            //METTRE LA FONCTION QUI GERE LES ENVOIE
+                            cur_size = 0;
+                            break;
+                        }
+                        else cur_size += n;
+                    }
+                    continue;
+                }
+
+                printf("Message détecté de la socket %d !\n", sock);
+                
+                if(sock == sock_perso_tcp){
+                    sock_pair = accept(sock, NULL, NULL);
+                    if(recv(sock_pair, mess_recv, BUFSIZE, 0) < 0){
+                        perror("Erreur lors de la réception du message sur socket TCP");
+                        goto error;
+                    }
+                }
+                else {
+                    if(recvfrom(sock, mess_recv, BUFSIZE, 0,(struct sockaddr *) &addr_pair, &addr_pair_len) < 0){
+                        perror("Erreur lors de la réception du message sur les socket UDP");
+                        goto error;
+                    }
+                }
+
+                if(compare_sockaddr_in6(&addr_perso, &addr_pair) == 1){
+                    puts("Ah merde, c'est moi...");
+                    continue;
+                }
+                
+                reponse = reseau_to_structure(mess_recv);
+                if(reponse == NULL){
+                    fprintf(stderr, "Erreur lors de la conversion du message réseau en structure\n");
+                    goto error;
+                }
+
+                printf("Il s'agit d'un message de code %d\n", reponse->code);
+
+                switch(reponse->code){
+                    case 1: break;
+                    case 2: break;
+                    case 3: {
+                        if((nouveau_participant(sock_perso_udp, *id, addr_perso, addr_pair)) == -1) goto error;
+                        else break;
+                    }
+                    case 4: break; //C'est le message des autres pairs lorsqu'on voulait rejoindre l'enchère. Donc on ignore
+                    case 5: {
+                        if((envoi_information_vers_nouveau_pair(sock_pair, reponse->message->rejoindre_enchere, infos, id, addr_enchere)) == -1) goto error;
+                        else break;
+                    }
+                    case 50: {
+                        printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
+                        goto error;
+                    }
+                    case 51: {
+                        printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
+                        goto error;
+                    }
+                    case 6: {
+                        if((ajouts_nouveau_pair_dans_liste(infos, reponse->message->rejoindre_enchere->info)) == -1) goto error;
+                        else break;
+                    }
+                    case 7: {
+                        printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
+                        goto error;
+                    }
+                    case 8: {
+                        if(mise_en_place_enchere(encheres_actifs, reponse->message->enchere) == -1) goto error;
+                        else break;
+                    }
+                    case 9: {
+                        if(isSuperviseur && *numvSupervise == reponse->message->enchere->numero){
+                            verifier_validite_nouveau_prix(sock_perso_udp, addr_enchere, encheres_actifs, reponse->message->enchere);
+                            compte_warning = 0;
+                        }
+                        else break; 
+                    }
+                    case 10: {
+                        if(mise_a_jour_enchere(encheres_actifs, reponse->message->enchere) == -1) goto error;
+                        else break;
+                    }
+                    case 11: {
+                        puts("Bon, j'ai reçu un warning du superviseur... Je devrais peut être miser encore juste au cas où...");
+                        break;
+                    }
+                    case 12: {
+                        remove_suivant_liste_encheres(encheres_actifs, reponse->message->enchere->numero);
+                        puts("Bah c'est bon j'ai enlevé l'enchère de mon truc");
+                        break;
+                    }
+                    case 13: {
+                        retirer_pair_liste(infos, encheres_actifs, reponse->message->enchere);
+                        break;
+                    }
+                    case 14: {
+                        puts("Le pair à refusé le message car concurrence");
+                        break;
+                    }
+                    case 15: {
+                        puts("Le pair à refusé le message");
+                        break;
+                    }
+                }
+            }
+        }
+
+        tempfds = initial;
+    }
+
+    if(infos != NULL && *infos != NULL) free_liste_infos(*infos);
+    if(reponse != NULL) free_message(reponse);
+    close(sock_perso_tcp);
+    close(sock_perso_udp);
+    close(sock_liaison);
+    close(sock_enchere);
+
+    return 0;
+
+    error:
+        if(infos != NULL && *infos != NULL) free_liste_infos(*infos);
+        if(reponse != NULL) free_message(reponse);
+        close(sock_perso_tcp);
+        close(sock_perso_udp);
+        close(sock_liaison);
+        close(sock_enchere);
+        return -1;
+}
