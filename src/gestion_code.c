@@ -15,6 +15,7 @@
 #include "../include/rejoindre-enchere/pair-deja-present.h"
 
 #include "../include/suppression-enchere/pair-encore-present.h"
+#include "../include/suppression-enchere/pair-quittant.h"
 
 #include "../include/finalisation-enchere/superviseur-warning.h"
 
@@ -218,7 +219,8 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
                         break;
                     }
                     case 13: {
-                        retirer_pair_liste(infos, reponse->message->enchere);
+                        puts("Au revoir la pair !");
+                        retirer_pair_liste(infos, encheres_actifs, reponse->message->enchere);
                         break;
                     }
                     case 14: {
@@ -226,7 +228,8 @@ int gestion_message(int *id, uint32_t *numvSupervise, struct liste_infos **infos
                         break;
                     }
                     case 15: {
-                        puts("Le pair à refusé le message");
+                        puts("Le pair à refusé le message mais je l'ajoute quand même à la liste au cas où y'a un gars qui quitte t'as capté");
+                        change_prix_liste_encheres(encheres_actifs, reponse->message->enchere->numero, reponse->message->enchere->prix, reponse->message->enchere->id);
                         break;
                     }
                 }

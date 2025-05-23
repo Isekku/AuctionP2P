@@ -92,11 +92,21 @@ void afficher_enchere(struct enchere *ench) {
     }
 }
 
+void afficher_liste_prix_dominant(struct prix_dominant *liste_prix) {
+    struct prix_dominant *courant = liste_prix;
+    while (courant != NULL) {
+        printf("  [id: %u, prix: %u]\n", courant->id, courant->prix);
+        courant = courant->suivant;
+    }
+}
+
 void afficher_liste_enchere(struct liste_encheres *encheres){
     struct liste_encheres *courant = encheres;
     while (courant != NULL) {
-        printf("[id: %u, num: %u, prix: %u]\n", encheres->id, encheres->numero, encheres->prix);
-        courant = encheres->suivant;
+        printf("Enchère numéro: %u\n", courant->numero);
+        printf("Liste des prix dominants :\n");
+        afficher_liste_prix_dominant(courant->liste_prix);
+        courant = courant->suivant;
     }
 }
 

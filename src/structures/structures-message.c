@@ -111,47 +111,123 @@ int size_liste_ids(struct liste_ids *ids){
     return 1 + size_liste_ids(ids->suivant);
 }
 
-int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero, uint32_t prix, uint16_t id){
-    if(*encheres == NULL){
+int add_suivant_prix_dominant(struct prix_dominant **liste_prix, uint16_t id, uint32_t prix) {
+    struct prix_dominant *current = *liste_prix;
+    while (current != NULL) {
+        if (current->id == id && current->prix == prix) {
+            return 0;
+        }
+        current = current->suivant;
+    }
+
+    struct prix_dominant *nouveau = malloc(sizeof(struct prix_dominant));
+    if (nouveau == NULL) {
+        perror("Erreur d'allocation mémoire pour prix_dominant");
+        return -1;
+    }
+
+    nouveau->id = id;
+    nouveau->prix = prix;
+    nouveau->suivant = NULL;
+
+    if (*liste_prix == NULL || (*liste_prix)->prix < prix) {
+        nouveau->suivant = *liste_prix;
+        *liste_prix = nouveau;
+        return 0;
+    }
+
+    current = *liste_prix;
+    while (current->suivant != NULL && current->suivant->prix >= prix) {
+        current = current->suivant;
+    }
+
+    nouveau->suivant = current->suivant;
+    current->suivant = nouveau;
+
+    return 0;
+}
+
+
+void retirer_prix_dominant_par_id(struct prix_dominant **liste_prix, uint16_t id) {
+    struct prix_dominant *courant = *liste_prix;
+    struct prix_dominant *precedent = NULL;
+
+    while (courant != NULL) {
+        if (courant->id == id) {
+            struct prix_dominant *tmp = courant;
+            if (precedent == NULL) {
+                *liste_prix = courant->suivant;
+            } else {
+                precedent->suivant = courant->suivant;
+            }
+            courant = courant->suivant;
+            free(tmp);
+        } else {
+            precedent = courant;
+            courant = courant->suivant;
+        }
+    }
+}
+
+int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero, uint32_t prix, uint16_t id) {
+    if (*encheres == NULL) {
         *encheres = malloc(sizeof(struct liste_encheres));
-        if(*encheres == NULL){
-            perror("Erreur lors de l'allocation de la struct liste_ids");
+        if (*encheres == NULL) {
+            perror("Erreur lors de l'allocation de struct liste_encheres");
             return -1;
         }
         memset(*encheres, 0, sizeof(struct liste_encheres));
 
-        (*encheres)->id = id;
         (*encheres)->numero = numero;
-        (*encheres)->prix = prix;
         (*encheres)->suivant = NULL;
+
+        // Initialiser la liste_prix
+        (*encheres)->liste_prix = malloc(sizeof(struct prix_dominant));
+        if ((*encheres)->liste_prix == NULL) {
+            perror("Erreur lors de l'allocation de struct prix_dominant");
+            free(*encheres);
+            *encheres = NULL;
+            return -1;
+        }
+        (*encheres)->liste_prix->id = id;
+        (*encheres)->liste_prix->prix = prix;
 
         return 0;
     }
-    else return add_suivant_liste_encheres(&(*encheres)->suivant, numero, prix, id);
+
+    // Si on est déjà sur un noeud avec le même numero, on ne fait rien (ou tu peux ajouter ici un append à liste_prix si tu veux)
+    return add_suivant_liste_encheres(&(*encheres)->suivant, numero, prix, id);
+}
+
+int retirer_prix_dans_enchere(struct liste_encheres *encheres_actifs, uint32_t numv, uint16_t id) {
+    struct liste_encheres *courant = encheres_actifs;
+
+    while (courant != NULL) {
+        if (courant->numero == numv) {
+            retirer_prix_dominant_par_id(&courant->liste_prix, id);
+            return 1; 
+        }
+        courant = courant->suivant;
+    }
+
+    return 0; 
 }
 
 int change_prix_liste_encheres(struct liste_encheres **encheres_actif, uint32_t numv, uint32_t prix, uint16_t id) {
     if (*encheres_actif == NULL) return 0;
 
     if ((*encheres_actif)->numero == numv) {
-        (*encheres_actif)->id = id;
-        (*encheres_actif)->prix = prix;
-        return 1;
+        return add_suivant_prix_dominant(&(*encheres_actif)->liste_prix, id, prix);
     }
 
     return change_prix_liste_encheres(&(*encheres_actif)->suivant, numv, prix, id);
 }
 
-uint32_t retourne_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv){
-    if(encheres_actifs->numero == numv) return encheres_actifs->prix;
-    else if(encheres_actifs->suivant == NULL) return 0;
-    else return retourne_prix_liste_enchere(encheres_actifs->suivant, numv);
-}
 
-uint16_t retourne_id_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv){
-    if(encheres_actifs->numero == numv) return encheres_actifs->id;
+struct prix_dominant *retourne_liste_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv){
+    if(encheres_actifs->numero == numv) return encheres_actifs->liste_prix;
     else if(encheres_actifs->suivant == NULL) return 0;
-    else return retourne_prix_liste_enchere(encheres_actifs->suivant, numv);
+    else return retourne_liste_prix_liste_enchere(encheres_actifs->suivant, numv);
 }
 
 /* Structures concernant les consensus (free)*/

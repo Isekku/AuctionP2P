@@ -52,10 +52,15 @@ struct enchere{
     struct liste_ids *id_pairs;
 };
 
-struct liste_encheres{
+struct prix_dominant {
     uint16_t id;
-    uint32_t numero;
     uint32_t prix;
+    struct prix_dominant *suivant;
+};
+
+struct liste_encheres{
+    uint32_t numero;
+    struct prix_dominant *liste_prix;
     struct liste_encheres *suivant;
 };
 
@@ -90,6 +95,7 @@ int add_suivant_liste_pairs(struct liste_pairs **pairs, uint16_t id, char *sig);
 int add_suivant_liste_infos(struct liste_infos **infos, struct info *info);
 int add_suivant_liste_ids(struct liste_ids **ids, uint16_t id);
 int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero, uint32_t prix, uint16_t id);
+int add_suivant_prix_dominant(struct prix_dominant **liste_prix, uint16_t id, uint32_t prix);
 
 int size_liste_pairs(struct liste_pairs *pairs);
 int size_liste_infos(struct liste_infos *infos);
@@ -97,9 +103,10 @@ int size_liste_ids(struct liste_ids *ids);
 
 int remove_suivant_liste_infos(struct liste_infos **infos, uint16_t id);
 int remove_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numv);
+int retirer_prix_dans_enchere(struct liste_encheres *encheres_actifs, uint32_t numv, uint16_t id);
+void retirer_prix_dominant_par_id(struct prix_dominant **liste_prix, uint16_t id);
 
 int change_prix_liste_encheres(struct liste_encheres **encheres_actif, uint32_t numv, uint32_t prix, uint16_t id);
-uint32_t retourne_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv);
-uint16_t retourne_id_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv);
+struct prix_dominant *retourne_liste_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv);
 
 #endif

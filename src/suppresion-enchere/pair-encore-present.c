@@ -23,11 +23,14 @@
 #include <signal.h>
 
 
-int retirer_pair_liste(struct liste_infos **liste_pairs, struct enchere *message){
-    printf("Le pair avec l'id %d veut quitter l'enchère :(. Au revoir matelot !\n", message->id);
+int retirer_pair_liste(struct liste_infos **liste_pairs, struct liste_encheres **encheres_actif, struct enchere *message){
+    puts("you suppose to be the man");
+    printf("Le pair avec l'id %u veut quitter l'enchère :(. Au revoir matelot !\n", message->id);
+    puts("mais affiche toi merde");
     if(remove_suivant_liste_infos(liste_pairs, message->id) == 0){
         puts("La pair n'était déjà pas dans l'enchère !");
     }
     else puts("Le pair à bien été retiré de la liste des pairs actif !");
+    retirer_prix_dans_enchere(*encheres_actif, message->numero, message->id);
     return 0;
 }

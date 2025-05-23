@@ -52,7 +52,7 @@ int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
 int verifier_validite_nouveau_prix(int sock_perso_udp, struct sockaddr_in6 addr_enchere, struct liste_encheres **enchere_actifs, struct enchere *reponse){
     puts("J'ai reçu une proposition, je fais voir si elle est valide ou pas");
 
-    uint32_t prix_actuel = retourne_prix_liste_enchere(*enchere_actifs, reponse->numero);
+    uint32_t prix_actuel = retourne_liste_prix_liste_enchere(*enchere_actifs, reponse->numero)->prix;
     size_t length;
     uint8_t *message = NULL;
 

@@ -24,7 +24,7 @@ int envoi_warning(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
     puts("Bon, personne ne m'a envoyé de proposition ! J'vais m'énerver je vais leur envoyer un avertissement...");
 
     size_t length;
-    uint8_t *message = create_selling_message(&length, 11, id, numv, retourne_prix_liste_enchere(encheres_actifs, numv));
+    uint8_t *message = create_selling_message(&length, 11, id, numv, retourne_liste_prix_liste_enchere(encheres_actifs, numv)->prix);
     if(message == NULL){
         goto error;
     }
@@ -47,12 +47,11 @@ int envoi_warning(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
 int envoi_fin_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int numv, struct liste_encheres **encheres_actifs){
     puts("Bon bah y'a personne qui a les corrones de mettre plus donc il y'a un gagnant !");
 
-    uint16_t id_gagnant = retourne_id_liste_enchere(*encheres_actifs, numv);
-    uint32_t prix_enchere = retourne_prix_liste_enchere(*encheres_actifs, numv);
-    printf("Il s'agit de : %u, qui remporte l'enchère parce qu'il a mis %u euros en jeu !\n", id_gagnant, prix_enchere);
+    struct prix_dominant *gagnant = retourne_liste_prix_liste_enchere(*encheres_actifs, numv);
+    printf("Il s'agit de : %u, qui remporte l'enchère parce qu'il a mis %u euros en jeu !\n", gagnant->id, gagnant->prix);
 
     size_t length;
-    uint8_t *message = create_selling_message(&length, 12, id_gagnant, numv, prix_enchere);
+    uint8_t *message = create_selling_message(&length, 12, gagnant->id, numv, gagnant->prix);
     if(message == NULL){
         fprintf(stderr, "Erreur lors de l'envoi du code 12\n");
         goto error;

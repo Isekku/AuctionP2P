@@ -3,6 +3,6 @@
 
 #include "../structures/structures-message.h"
 
-int retirer_pair_liste(struct liste_infos **liste_infos, struct enchere *message);
+int retirer_pair_liste(struct liste_infos **liste_pairs, struct liste_encheres **encheres_actif, struct enchere *message);
 
 #endif
