@@ -15,7 +15,7 @@ void afficher_liste_pairs(struct liste_pairs *liste);
 void afficher_consensus(struct consensus *cons);
 
 /* Affiche une structure info */
-void afficher_info(struct info *inf);
+void afficher_info(struct info inf);
 
 /* Affiche une liste chaînée de structures liste_infos */
 void afficher_liste_infos(struct liste_infos *liste);

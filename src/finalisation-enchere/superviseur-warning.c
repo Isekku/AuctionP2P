@@ -70,9 +70,11 @@ int envoi_fin_enchere(int sock_perso_udp, int id, struct sockaddr_in6 addr_enche
     remove_suivant_liste_encheres(encheres_actifs, numv);
 
     free(message);
+    free(gagnant);
     return 1;
 
     error:
         if(message != NULL) free(message);
+        free(gagnant);
         return -1;
 }

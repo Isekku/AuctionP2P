@@ -46,20 +46,41 @@ int size_liste_pairs(struct liste_pairs *pairs){
     return 1 + size_liste_pairs(pairs->suivant);
 }
 
+int info_exists(struct liste_infos *infos, struct info *nouvelle_info) {
+    while (infos != NULL) {
+        if (infos->info.id == nouvelle_info->id) {  // ou une autre comparaison pertinente
+            return 1;  // existe déjà
+        }
+        infos = infos->suivant;
+    }
+    return 0;  // pas trouvé
+}
+
 int add_suivant_liste_infos(struct liste_infos **infos, struct info *nouvelle_info) {
-    if(*infos == NULL){
+    if (infos == NULL) {
+        fprintf(stderr, "ERREUR: pointeur vers liste_infos est NULL !\n");
+        return -1;
+    }
+
+    if (*infos == NULL) {
         *infos = malloc(sizeof(struct liste_infos));
-        if(*infos == NULL){
-            perror("Erreu lors de l'allocation de la structure liste_infos");
+        if (*infos == NULL) {
+            perror("Erreur allocation liste_infos");
             return -1;
         }
-        memset(*infos, 0, sizeof(struct liste_infos));  
-        (*infos)->info = nouvelle_info;
+        (*infos)->info = *nouvelle_info;  // copie directe
         (*infos)->suivant = NULL;
         return 0;
+    } else {
+        if (info_exists(*infos, nouvelle_info)) {
+            // L'info est déjà dans la liste, on n'ajoute pas
+            return 0;
+        }
+        // Avancer vers le suivant jusqu'à NULL
+        return add_suivant_liste_infos(&(*infos)->suivant, nouvelle_info);
     }
-    else return add_suivant_liste_infos(&(*infos)->suivant, nouvelle_info);
 }
+
 
 int size_liste_infos(struct liste_infos *infos){
     if(infos == NULL) return 0;
@@ -69,11 +90,10 @@ int size_liste_infos(struct liste_infos *infos){
 int remove_suivant_liste_infos(struct liste_infos **infos, uint16_t id) {
     if (*infos == NULL) return 0;
 
-    if ((*infos)->info->id == id) {
+    if ((*infos)->info.id == id) {
         struct liste_infos *temp = *infos;
         *infos = (*infos)->suivant;
 
-        free(temp->info);
         free(temp);
         return 1;
     }
@@ -264,11 +284,14 @@ void free_consensus(struct consensus *input){
 /* Structures concernant l'adhésion dans les enchères (free)*/
 
 void free_liste_infos(struct liste_infos *input){
-    if(input != NULL){
-        if(input->info != NULL) free(input->info);
-        free_liste_infos(input->suivant);
+    struct liste_infos *tmp;
+    while(input != NULL){
+        tmp = input;
+        input = input->suivant;
+        free(tmp);
     }
 }
+
 
 void free_rejoindre_enchere(struct rejoindre_enchere *input){
     if(input != NULL){
@@ -297,19 +320,40 @@ void free_enchere(struct enchere *input){
 /* Structures représentant nos message (free)*/
 
 void free_contenu_message(contenu_message *input, int code){
-    if(code == 1 || code == 2){
+    if (input == NULL) return;
+
+    if((code == 1 || code == 2) && input->consensus != NULL){
         free_consensus(input->consensus);
     }
-
-    else if((code >= 4 && code <= 7) || code == 51){
+    else if(((code >= 4 && code <= 7) || code == 51) && input->rejoindre_enchere != NULL){
         free_rejoindre_enchere(input->rejoindre_enchere);
     }
-
-    else if(code >= 8 && code <= 18){
+    else if((code >= 8 && code <= 18) && input->enchere != NULL){
         free_enchere(input->enchere);
     }
-    
-    if(code != 3) free(input);
+
+    if(code != 3 && code != 50) {
+        free(input);
+    }
+}
+
+void free_liste_prix(struct prix_dominant *liste) {
+    struct prix_dominant *tmp;
+    while (liste != NULL) {
+        tmp = liste;
+        liste = liste->suivant;
+        free(tmp);
+    }
+}
+
+void free_liste_encheres(struct liste_encheres *liste) {
+    struct liste_encheres *tmp;
+    while (liste != NULL) {
+        tmp = liste;
+        liste = liste->suivant;
+        free_liste_prix(tmp->liste_prix);
+        free(tmp);
+    }
 }
 
 void free_message(struct message *input){

@@ -31,7 +31,7 @@ struct info {
 };
 
 struct liste_infos {
-    struct info *info;
+    struct info info;
     struct liste_infos *suivant;
 };
 
@@ -89,6 +89,9 @@ void free_enchere(struct enchere *input);
 
 void free_contenu_message(contenu_message *input, int code);
 void free_message(struct message *input);
+
+void free_liste_prix(struct prix_dominant *liste);
+void free_liste_encheres(struct liste_encheres *liste);
 
 /* Autres */
 int add_suivant_liste_pairs(struct liste_pairs **pairs, uint16_t id, char *sig);

@@ -119,12 +119,7 @@ int reponse_superviseur(uint16_t id, int socketUdp,uint8_t *sig, struct sockaddr
     int nbPairs = size_liste_pairs(pairs);
     size_t lenght; 
 
-    
     uint8_t *mess = create_consensus_supervisor_message(&lenght,id,firstmessage,(uint8_t)firstmessagelength,nbPairs,(char *)sig,pairs);
-
-
- 
-    
 
     if (sendto(socketUdp, mess, lenght, 0, (struct sockaddr*)addr_liaison, sizeof(*addr_liaison)) < 0){
         perror("Erreur sendTo en multidifusion par le superviseur dans le consensus d'un message de CODE 2");
@@ -132,10 +127,7 @@ int reponse_superviseur(uint16_t id, int socketUdp,uint8_t *sig, struct sockaddr
     }
     printf("Le superviseur envoie un Message de Code 2");
 
-
-
     free(mess);
-
 
     if(nbPairs>3){
         int tempPairs = nbPairs-3;//on a deja envoyé 3 pairs en code 2
@@ -180,7 +172,6 @@ int reponse_superviseur(uint16_t id, int socketUdp,uint8_t *sig, struct sockaddr
 
     error :
         return -1;
-
 
 }
 

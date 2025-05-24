@@ -27,13 +27,13 @@ void print_adresse_2(struct sockaddr_in6 *addr){
 
 int verif_identifiant_unique(struct liste_infos *infos, int id){
     if(infos == NULL) return 1;
-    else if(infos->info->id == id) return 0;
+    else if(infos->info.id == id) return 0;
     else return verif_identifiant_unique(infos->suivant, id);
 }
 
 int creer_nouveau_identifiant(struct liste_infos *infos, int nouv_id){
     if(infos == NULL) return nouv_id+1;
-    else if(infos->info->id > nouv_id) return creer_nouveau_identifiant(infos->suivant, infos->info->id);
+    else if(infos->info.id > nouv_id) return creer_nouveau_identifiant(infos->suivant, infos->info.id);
     else return  creer_nouveau_identifiant(infos->suivant, nouv_id);
 }
 
@@ -52,6 +52,10 @@ int nouveau_participant(int sock_perso, int id, struct sockaddr_in6 addr_perso, 
     
     size_t length;
     uint8_t *mess = create_join_response(&length, id, &addr_perso);
+    if(mess == NULL){
+        fprintf(stderr, "Erreur lors de la création du message de code 4\n");
+        goto error;
+    }
     
     //Envoie des message avec informations personnelles
     if((sendto(sock_perso, mess, length, 0,(struct sockaddr *) &nouveau, sizeof(nouveau))) < 0){
@@ -59,11 +63,11 @@ int nouveau_participant(int sock_perso, int id, struct sockaddr_in6 addr_perso, 
         goto error;
     }
 
-    free(mess);
+    if(mess != NULL) free(mess);
     return 1;
 
     error:
-        free(mess);
+        if(mess != NULL) free(mess);
         return -1;
 }
 
@@ -76,6 +80,8 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
 
     uint8_t *message = NULL;
     size_t length;
+
+    struct liste_infos *temp = *infos;
     
     if(*id == reponse->info->id || verif_identifiant_unique(*infos, reponse->info->id) == 0){
         int newid = creer_nouveau_identifiant(*infos, reponse->info->id);
@@ -94,7 +100,6 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
         goto error;
     }
 
-    struct liste_infos *temp = *infos;
     struct sockaddr_in6 addr_nouv_pair;
     addr_nouv_pair.sin6_family = AF_INET6;
     addr_nouv_pair.sin6_port = htons(reponse->info->port);
@@ -111,7 +116,7 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
 
     //Envoie de l'informations du nouveau pair au pairs déjà présent.
     while(temp != NULL){
-        if(temp->info->id == *id){
+        if(temp->info.id == *id){
             temp = temp->suivant;
             continue;
         }
@@ -119,8 +124,8 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
 
         struct sockaddr_in6 sock_addr = {0};
         sock_addr.sin6_family = AF_INET6;
-        sock_addr.sin6_port = htons(temp->info->port);
-        sock_addr.sin6_addr = temp->info->ip;
+        sock_addr.sin6_port = htons(temp->info.port);
+        sock_addr.sin6_addr = temp->info.ip;
 
         if((sock = socket(PF_INET6, SOCK_STREAM, 0)) < 0){
             perror("Erreur lors de la création de la socket en mode TCP");
@@ -139,7 +144,7 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
             goto error;
         }
 
-        printf("Message d'information du nouveau pair envoyé au pair avec id %d\n", temp->info->id);
+        printf("Message d'information du nouveau pair envoyé au pair avec id %d\n", temp->info.id);
 
         close(sock);
         temp = temp->suivant;
@@ -148,6 +153,8 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
     //Envoie au nouveau pair les informations des autres pairs.
     free(message);
     message = create_nb_message(&length, (uint16_t) *id, size_liste_infos(*infos), &addr_enchere, *infos);
+    struct message *sreponse = reseau_to_structure(message);
+    afficher_message(sreponse);
 
     if(message == NULL){
         fprintf(stderr, "Erreur lors de la création du message code 7");
@@ -166,6 +173,7 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
     }
 
     free(message);
+    free(temp);
 
     char buf[3];
     if(recv(sock_pair, buf, 3 ,0) < 0){
@@ -177,6 +185,7 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
 
     error:
         if(message != NULL) free(message);
+        free(temp);
         close(sock_pair);
         return -1;
 }

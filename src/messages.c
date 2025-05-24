@@ -133,7 +133,7 @@ int add_info_to_buffer(uint8_t *buffer, struct liste_infos *infos){
     size_t size = 0;
     struct liste_infos *temp = infos;
     while(temp != NULL){
-        id_ip_port_cle(buffer + size, temp->info->id, temp->info->ip, temp->info->port, temp->info->cle, &size);
+        id_ip_port_cle(buffer + size, temp->info.id, temp->info.ip, temp->info.port, temp->info.cle, &size);
         temp = temp->suivant;
     }
     return size;

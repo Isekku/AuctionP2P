@@ -164,9 +164,14 @@ int main(int argc, char **argv){
 
     int join = rejoindre_enchere(sock_perso_udp, addr_perso, addr_liaison, &info_pairs, &id, &sock_enchere, &addr_enchere, interface);
     if(join == -1) goto error;
-
     else gestion_message(&id, &info_pairs, &encheres_actif, sock_perso_udp, sock_perso_tcp, addr_perso, sock_liaison, addr_liaison, sock_enchere, addr_enchere);
 
+    close(sock_perso_tcp);
+    close(sock_perso_udp);
+    close(sock_liaison);
+    close(sock_enchere);
+    free_liste_infos(info_pairs);
+    free_liste_encheres(encheres_actif);
     return 1;
 
     error:

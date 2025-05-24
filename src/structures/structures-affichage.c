@@ -36,22 +36,20 @@ void afficher_consensus(struct consensus *cons) {
 }
 
 /** Fonction d'affichage pour une structure info */
-void afficher_info(struct info *inf) {
-    if(inf != NULL) {
-        printf("Info:\n");
-        printf("  ID: %u\n", inf->id);
+void afficher_info(struct info inf) {
+    printf("Info:\n");
+    printf("  ID: %u\n", inf.id);
 
-        char ip_str[INET6_ADDRSTRLEN];
-        if (inet_ntop(AF_INET6, &inf->ip, ip_str, sizeof(ip_str)) != NULL) {
-            printf("  IP: %s\n", ip_str); 
-        } else {
-            printf("  IP: erreur lors de la conversion\n");
-        }
-
-        printf("  Port: %u\n", inf->port);
-
-        printf("  Clé: %s\n", inf->cle);
+    char ip_str[INET6_ADDRSTRLEN];
+    if (inet_ntop(AF_INET6, &inf.ip, ip_str, sizeof(ip_str)) != NULL) {
+        printf("  IP: %s\n", ip_str); 
+    } else {
+        printf("  IP: erreur lors de la conversion\n");
     }
+
+    printf("  Port: %u\n", inf.port);
+
+    printf("  Clé: %s\n", inf.cle);
 }
 
 /** Fonction d'affichage pour une liste d'info (liste_infos) */
@@ -66,7 +64,7 @@ void afficher_liste_infos(struct liste_infos *liste) {
 void afficher_rejoindre_enchere(struct rejoindre_enchere *rejoindre) {
     if(rejoindre != NULL) {
         printf("Rejoindre Enchère:\n");
-        afficher_info(rejoindre->info);
+        afficher_info(*rejoindre->info);
         printf("  Liste des infos pairs:\n");
         afficher_liste_infos(rejoindre->info_pairs);
     }

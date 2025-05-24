@@ -81,6 +81,32 @@ int create_socket_enchere(int *sock_enchere,struct sockaddr_in6 *addr_enchere, c
         return -1;
 }
 
+int copy_list(struct liste_infos **dest, struct liste_infos *src) {
+    *dest = NULL;
+    struct liste_infos **current = dest;
+
+    while (src != NULL) {
+        struct liste_infos *new_node = malloc(sizeof(struct liste_infos));
+        if (!new_node) {
+            perror("malloc");
+            // Libérer la liste déjà créée
+            while (*dest) {
+                struct liste_infos *tmp = *dest;
+                *dest = (*dest)->suivant;
+                free(tmp);
+            }
+            return -1;
+        }
+        new_node->info = src->info; // copie struct info brut
+        new_node->suivant = NULL;
+        *current = new_node;
+        current = &new_node->suivant;
+        src = src->suivant;
+    }
+    return 0;
+}
+
+
 int connexion_vers_client_present(int *id, char* key, struct info *info_pair, struct sockaddr_in6 addr_perso, struct liste_infos **info_pairs_liste, int *sock_enchere, struct sockaddr_in6 *addr_enchere, char *interface){
     
     //Je lui transmet mes informations et l'identifiant que j'aimerais avoir
@@ -153,7 +179,10 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
         goto error;
     }
     else if(reponse->code == 7){
-        *info_pairs_liste = reponse->message->rejoindre_enchere->info_pairs;
+        if(copy_list(info_pairs_liste, reponse->message->rejoindre_enchere->info_pairs) == -1){
+            fprintf(stderr, "Erreur lors de la copie de la liste des pairs\n");
+            goto error;
+        }
 
         struct sockaddr_in6 addr = {0};
         addr.sin6_family = AF_INET6;
@@ -204,6 +233,8 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
     free(message);
     send(sock_tcp, "ACK", 3, 0);
     close(sock_tcp);
+    afficher_message(reponse);
+    free_message(reponse);
     return 1;
 
     error:

@@ -75,8 +75,11 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
     strncpy(info_perso.cle, "Les sanglots longs des violons de l'automnes blessent mon coeur d'une longueur monotone tout suffoquant blemme quand sonne l'heure je me souviens des jours anciens et je pleures :(", KEY_SIZE);
     info_perso.cle[KEY_SIZE] = '\0';
     
+    puts("probleme 1");
     add_suivant_liste_infos(infos, &info_perso);
+    puts("probleme 2");
     affiche_enchere_courant(*encheres_actifs);
+    puts("S'il vient pas, c'est la merde");
 
     struct message *reponse = NULL;
 
@@ -119,10 +122,10 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
 // Juste avant le select
         printf("FD_ISSET avant select: ");
         printf("FD_ISSET avant select: ");
-            for(int i = 0; i <= max; i++) {
-            if(FD_ISSET(i, &tempfds)) printf("%d ", i);
-                }
-            printf("\n");
+        for(int i = 0; i <= max; i++) {
+        if(FD_ISSET(i, &tempfds)) printf("%d ", i);
+            }
+        printf("\n");
 
         int ready = select(max + 1, &tempfds, NULL, NULL, NULL);
         if(ready == -1) goto error;
@@ -320,30 +323,17 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
         }
     }
 
-    if(infos != NULL && *infos != NULL) free_liste_infos(*infos);
     if(reponse != NULL) free_message(reponse);
-    close(sock_perso_tcp);
-    close(sock_perso_udp);
-    close(sock_liaison);
-    close(sock_enchere);
-
+    if(delai_temp != NULL) free(delai_temp);
     return 0;
 
     error:
-        if(infos != NULL && *infos != NULL) free_liste_infos(*infos);
         if(reponse != NULL) free_message(reponse);
-        close(sock_perso_tcp);
-        close(sock_perso_udp);
-        close(sock_liaison);
-        close(sock_enchere);
+        if(delai_temp != NULL) free(delai_temp);
         return -1;
 
     cleanup:
-        if(infos != NULL && *infos != NULL) free_liste_infos(*infos);
         if(reponse != NULL) free_message(reponse);
-        close(sock_perso_tcp);
-        close(sock_perso_udp);
-        close(sock_liaison);
-        close(sock_enchere);
+        if(delai_temp != NULL) free(delai_temp);
         return 1;
 }
