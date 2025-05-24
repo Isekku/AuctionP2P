@@ -119,19 +119,17 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
         printf("Sockets surveillées: perso_udp=%d, perso_tcp=%d, liaison=%d, enchere=%d, max=%d\n", 
         sock_perso_udp, sock_perso_tcp, sock_liaison, sock_enchere, max);
 
-// Juste avant le select
-        printf("FD_ISSET avant select: ");
-        printf("FD_ISSET avant select: ");
+        // Juste avant le select
         for(int i = 0; i <= max; i++) {
         if(FD_ISSET(i, &tempfds)) printf("%d ", i);
             }
         printf("\n");
 
-        int ready = select(max + 1, &tempfds, NULL, NULL, NULL);
+        int ready = select(max + 1, &tempfds, NULL, NULL, delai_temp);
         if(ready == -1) goto error;
         else if(ready == 0) {
             if(compte_warning == 1){
-                if(envoi_fin_enchere(sock_perso_udp, addr_enchere, numvSupervise, encheres_actifs) < 0){
+                if(envoi_fin_enchere(sock_perso_udp, *id, addr_enchere, numvSupervise, encheres_actifs) < 0){
                     goto error;
                 }
                 compte_warning = 0;
