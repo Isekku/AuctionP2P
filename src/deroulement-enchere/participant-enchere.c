@@ -22,7 +22,7 @@
 
 #define BUFSIZE 1024
 
-int envoi_proposition(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int numv, int prix){
+int envoi_proposition(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int numv, int prix, struct liste_infos *infos){
     printf("Je vais envoyer une proposition d'enchère à la vente n°%d\n", numv);
 
     size_t length;
@@ -37,7 +37,7 @@ int envoi_proposition(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int 
         goto error;
     }
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
-    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length);
+    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length, infos);
 
     free(message);
     return 1;

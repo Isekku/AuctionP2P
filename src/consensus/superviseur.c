@@ -69,7 +69,7 @@ error:
 
 
 
-int superviseur_en_attente(int socketUdp, struct liste_pairs **pairs){
+int superviseur_en_attente(int socketUdp, struct liste_pairs **pairs, struct liste_infos *infos){
 
     char buf[MAXBUF];
 
@@ -129,7 +129,7 @@ int superviseur_en_attente(int socketUdp, struct liste_pairs **pairs){
 }
 
 
-int reponse_superviseur(uint16_t id, int socketUdp,uint8_t *sig, struct sockaddr_in6 *addr_liaison, uint8_t *firstmessage, size_t firstmessagelength, struct liste_pairs *pairs){
+int reponse_superviseur(uint16_t id, int socketUdp,uint8_t *sig, struct sockaddr_in6 *addr_liaison, uint8_t *firstmessage, size_t firstmessagelength, struct liste_pairs *pairs, struct liste_infos *infos){
 
     int nbPairs = size_liste_pairs(pairs);
     size_t lenght; 
@@ -141,6 +141,8 @@ int reponse_superviseur(uint16_t id, int socketUdp,uint8_t *sig, struct sockaddr
         goto error;
     }
     printf("Le superviseur envoie un Message de Code 2");
+
+
 
     free(mess);
 
@@ -190,28 +192,74 @@ int reponse_superviseur(uint16_t id, int socketUdp,uint8_t *sig, struct sockaddr
 
 }
 
-int consensus_superviseur(uint16_t id, int socketUdp, uint8_t *sig, struct sockaddr_in6 *addr_enchere, uint8_t *firstmessage, size_t length_firstmessage){
+int perte_udp(uint16_t id, int socketUdp, uint8_t *sig, uint8_t *firstmessage, size_t firstmessagelength, struct liste_infos *infos, struct liste_pairs *pairs) {
     
-    struct liste_pairs *pairs = NULL;
-    int result = 0;
-    
-    // Attendre les messages des pairs
-    if(superviseur_en_attente(socketUdp, &pairs) < 0) {
-        result = -1;
-        goto cleanup;
+    if(size_liste_infos(infos) == (size_liste_pairs(pairs) - 1)) {
+        return 0; // Pas de perte
     }
     
-    // Envoyer la réponse
-    if(reponse_superviseur(id, socketUdp, sig, addr_enchere, firstmessage, length_firstmessage, pairs) < 0) {
-        result = -1;
-        goto cleanup;
-    }
-
-    cleanup:
-        if(pairs != NULL) {
-            free_liste_pair(pairs);
+    // Faire maximum 2 tentatives
+    for(int tentative = 1; tentative <= 2; tentative++) {
+        printf("=== Tentative %d: Renvoi aux pairs manquants ===\n", tentative);
+        
+        // Renvoyer aux pairs manquants
+        struct liste_infos *temp_l_infos = infos;
+        while(temp_l_infos != NULL) {
+            if((!in_liste_pairs(temp_l_infos->info.id, pairs)) && (temp_l_infos->info.id != id)) {
+                
+                struct sockaddr_in6 addr_pair;
+                memset(&addr_pair, 0, sizeof(addr_pair));
+                addr_pair.sin6_family = AF_INET6;
+                addr_pair.sin6_port = temp_l_infos->info.port;
+                addr_pair.sin6_addr = temp_l_infos->info.ip;
+                
+                if (sendto(socketUdp, firstmessage, firstmessagelength, 0, (struct sockaddr*)&addr_pair, sizeof(addr_pair)) < 0) {
+                    perror("Erreur sendTo vers pair manquant");
+                }
+            }
+            temp_l_infos = temp_l_infos->suivant;
         }
+        fd_set readfds, tempfds;
+        struct timeval timeout;
+        
+        FD_ZERO(&readfds);
+        FD_SET(socketUdp, &readfds);
+        
+        timeout.tv_sec = 30;
+        timeout.tv_usec = 0;
+        tempfds = readfds;
+        
+        int ready = select(socketUdp + 1, &tempfds, NULL, NULL, &timeout);
+        
+        if(ready > 0 && FD_ISSET(socketUdp, &tempfds)){
+            char buf[1024];
+            int ret = recvfrom(socketUdp, buf, sizeof(buf), 0, NULL, NULL);
+            if(ret > 0) {
+                validation((uint8_t *)buf, &pairs);
+            }
+        }
+        if(size_liste_infos(infos) == (size_liste_pairs(pairs) - 1)) {
+            printf("Tous les pairs ont répondu après tentative %d\n", tentative);
+            return 0;
+        }
+    }
     
-    return result;
+    printf("=== Pairs considérés comme absents après 2 tentatives ===\n");
+    // TODO: Appliquer le protocole de la section h) pour les pairs absents
+    
+    return 0;
 }
+
+int consensus_superviseur(uint16_t id, int socketUdp,uint8_t *sig,struct sockaddr_in6 *addr_enchere, uint8_t *firstmessage,size_t length_firstmessage, struct liste_infos*infos ){
+
+    struct liste_pairs *pairs = NULL;
+    superviseur_en_attente(socketUdp,&pairs,infos);
+    perte_udp(id,socketUdp,sig,firstmessage,length_firstmessage,infos,pairs);
+    reponse_superviseur(id,socketUdp,sig,addr_enchere,firstmessage,length_firstmessage,pairs,infos);
+    free_liste_pair(pairs);
+
+    return 0;
+}
+
+
 

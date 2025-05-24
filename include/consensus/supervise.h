@@ -18,6 +18,7 @@
  */
 int supervise_consensus(uint16_t id, 
                        int socketUdp, 
+                       int socketEnchere,
                        struct sockaddr_in6 *addr_superviseur,
                        uint8_t *messagerecv,
                        size_t lenght_messagerecv

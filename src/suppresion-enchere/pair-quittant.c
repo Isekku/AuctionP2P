@@ -22,7 +22,7 @@
 
 #define BUFSIZE 1024
 
-int envoi_desistement_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id){
+int envoi_desistement_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, struct info *infos){
     size_t length;
     uint8_t *message = create_quit(&length, id);
     if(message == NULL){
@@ -35,7 +35,7 @@ int envoi_desistement_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enche
     }
 
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
-    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length);
+    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length, infos);
 
     free(message);
     return 0;

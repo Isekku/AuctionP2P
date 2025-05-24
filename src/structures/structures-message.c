@@ -45,6 +45,20 @@ int add_suivant_liste_pairs(struct liste_pairs **pairs, uint16_t id, char *sig){
     else return add_suivant_liste_pairs(&(*pairs)->suivant, id, sig);
 }
 
+int in_liste_pairs(uint16_t id ,struct liste_pairs *pairs){
+    if(pairs->pair==NULL){
+        return 0;
+    }
+    else if(id==pairs->pair->id){
+        return 1;
+    }
+    else{
+        return in_liste_pairs(id,pairs->suivant);
+        
+    }
+    
+}
+
 int size_liste_pairs(struct liste_pairs *pairs){
     if(pairs == NULL) return 0;
     return 1 + size_liste_pairs(pairs->suivant);

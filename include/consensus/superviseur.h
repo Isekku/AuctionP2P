@@ -25,7 +25,8 @@ int consensus_superviseur(uint16_t id,
                          uint8_t *sig,
                          struct sockaddr_in6 *addr_liaison, 
                          uint8_t *firstmessage,
-                         size_t length_firstmessage
+                         size_t length_firstmessage,
+                         struct liste_infos *infos
                          );
 
 #endif
