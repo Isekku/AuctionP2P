@@ -92,11 +92,22 @@ void afficher_enchere(struct enchere *ench) {
 
 void afficher_liste_prix_dominant(struct prix_dominant *liste_prix) {
     struct prix_dominant *courant = liste_prix;
+    if (courant == NULL) {
+        printf("Liste prix dominant vide\n");
+        return;
+    }
+
     while (courant != NULL) {
-        printf("  [id: %u, prix: %u]\n", courant->id, courant->prix);
+        // Vérifie que les données sont valides (optionnel)
+        if (courant->id == 0 && courant->prix == 0) {
+            printf("  [id ou prix non initialisés ou égaux à zéro]\n");
+        } else {
+            printf("  [id: %u, prix: %u]\n", courant->id, courant->prix);
+        }
         courant = courant->suivant;
     }
 }
+
 
 void afficher_liste_enchere(struct liste_encheres *encheres){
     struct liste_encheres *courant = encheres;

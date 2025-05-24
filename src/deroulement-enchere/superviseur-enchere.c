@@ -54,8 +54,15 @@ int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
 
 int verifier_validite_nouveau_prix(int sock_perso_udp, int id, struct sockaddr_in6 addr_enchere, struct liste_encheres **enchere_actifs, struct enchere *reponse){
     puts("J'ai reçu une proposition, je fais voir si elle est valide ou pas");
+    puts("are you ready");
 
-    uint32_t prix_actuel = retourne_liste_prix_liste_enchere(*enchere_actifs, reponse->numero)->prix;
+    struct prix_dominant *prix_dom = retourne_liste_prix_liste_enchere(*enchere_actifs, reponse->numero);
+    if (prix_dom == NULL) {
+        fprintf(stderr, "Erreur : enchère avec numéro %u non trouvée\n", reponse->numero);
+        return -1;
+    }
+    uint32_t prix_actuel = prix_dom->prix;
+
     size_t length;
     uint8_t *message = NULL;
 

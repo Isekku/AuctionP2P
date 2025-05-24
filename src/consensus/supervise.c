@@ -23,7 +23,7 @@ void print_adresse_sup(struct sockaddr_in6 *addr){
     printf("Adresse IP : [%s], Port : %d\n", ip_str, ntohs(addr->sin6_port));
 }
 
-int supervise_consensus(uint16_t id, int socketUdp, struct sockaddr_in6 *addr_superviseur,u_int8_t *messagerecv,size_t length_messagerecv){
+int supervise_consensus(uint16_t id, int socketUdp, struct sockaddr_in6 *addr_superviseur, u_int8_t *messagerecv, size_t length_messagerecv){
 
     //TODO : Sécurité création de la signature 
 
@@ -31,16 +31,21 @@ int supervise_consensus(uint16_t id, int socketUdp, struct sockaddr_in6 *addr_su
     printf("On envoie à \n");
     print_adresse_sup(addr_superviseur);
 
-    uint8_t *message_to_send = create_consensus_peer_message(&length,id,messagerecv,length_messagerecv);
+    uint8_t *message_to_send = create_consensus_peer_message(&length, id, messagerecv, length_messagerecv);
+    if(message_to_send == NULL) {
+        return -1;
+    }
 
     printf("envoi de la rep\n");
-    int env = sendto(socketUdp,message_to_send,length,0,(struct sockaddr *)addr_superviseur,sizeof(*addr_superviseur));
+    int env = sendto(socketUdp, message_to_send, length, 0, (struct sockaddr *)addr_superviseur, sizeof(*addr_superviseur));
+    
+    // IMPORTANT: Libérer le message après l'envoi
+    free(message_to_send);
+    
     if (env < 0){
         perror("echec de sendto.");
         return -1;
-        }
-    
-
+    }
 
     return 0;
 }

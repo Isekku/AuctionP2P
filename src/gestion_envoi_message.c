@@ -130,6 +130,8 @@ error:
 int gestion_commande_terminal(char *buffer, int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, uint32_t *numvSupervise, int *isSuperviseur, int *cpt, struct liste_encheres **encheres_actifs, struct timeval **delai){
     struct argument *commande = buffer_to_struct_argument(buffer);
     if(commande == NULL) goto error;
+    
+    int result = 1;  // Par défaut, succès
 
     if(strcmp(commande->nom_commande, "quit") == 0){
         if(*isSuperviseur == 1){
@@ -137,7 +139,7 @@ int gestion_commande_terminal(char *buffer, int sock_perso_udp, struct sockaddr_
         }
         else{
             envoi_desistement_enchere(sock_perso_udp, addr_enchere, id);
-            return 2;
+            result = 2;  // Code spécial pour quit
         }
     }
     else if(strcmp(commande->nom_commande, "init") == 0){
@@ -149,7 +151,10 @@ int gestion_commande_terminal(char *buffer, int sock_perso_udp, struct sockaddr_
             *cpt = *cpt + 1;
 
             *delai = malloc(sizeof(struct timeval));
-            if(*delai == NULL) goto error;
+            if(*delai == NULL) {
+                result = -1;
+                goto cleanup;
+            }
             memset(*delai, 0, sizeof(struct timeval));
             (*delai)->tv_sec = 30;
             (*delai)->tv_usec = 0;
@@ -160,9 +165,18 @@ int gestion_commande_terminal(char *buffer, int sock_perso_udp, struct sockaddr_
         envoi_proposition(sock_perso_udp, addr_enchere, id, commande->argument1, commande->argument2);
     }
 
-    return 1;
+cleanup:
+    // TOUJOURS libérer commande
+    if(commande != NULL) {
+        if(commande->nom_commande != NULL) free(commande->nom_commande);
+        free(commande);
+    }
+    return result;
 
-    error:
-        if(commande != NULL) free(commande);
-        return -1;
+error:
+    if(commande != NULL) {
+        if(commande->nom_commande != NULL) free(commande->nom_commande);
+        free(commande);
+    }
+    return -1;
 }

@@ -208,6 +208,8 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
 
                 if(reponse->code != 9 && compare_sockaddr_in6(&addr_perso, &addr_pair) == 1){
                     puts("Ah merde, c'est moi...");
+                    free_message(reponse);
+                    reponse = NULL;
                     continue;
                 }
 
@@ -258,7 +260,7 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                     case 9: {
                         supervise_consensus(*id,sock_perso_udp,&addr_pair,mess_recv,recvlength);
                         if(isSuperviseur && numvSupervise == reponse->message->enchere->numero){
-                            verifier_validite_nouveau_prix(sock_perso_udp, addr_enchere, encheres_actifs, reponse->message->enchere);
+                            verifier_validite_nouveau_prix(sock_perso_udp, *id, addr_enchere, encheres_actifs, reponse->message->enchere);
                             compte_warning = 0;
                         }
                         else break; 
@@ -313,6 +315,11 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                         break;
                     }
                 }
+
+                if(reponse != NULL) {
+                    free_message(reponse);
+                    reponse = NULL;
+                }
             }
         }
 
@@ -321,6 +328,7 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
             delai_temp->tv_sec = 30;
             delai_temp->tv_usec = 0;
         }
+        reponse = NULL;
     }
 
     if(reponse != NULL) free_message(reponse);

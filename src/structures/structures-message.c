@@ -22,15 +22,19 @@ int add_suivant_liste_pairs(struct liste_pairs **pairs, uint16_t id, char *sig){
         if((*pairs)->pair == NULL){
             perror("Erreur lors de l'allocation de la structure consensus_pair");
             free(*pairs);
+            *pairs = NULL;
             return -1;
         }
         memset((*pairs)->pair, 0, sizeof(struct consensus_pair));
         (*pairs)->pair->id = id;
+        
+        // Allouer et copier la signature
         (*pairs)->pair->sig = malloc(strlen(sig) + 1);
-        if((*pairs)->pair->sig == NULL) { // JE FAIS UNE COPIE AU LIEU DE DIRECTMENT ALOUER
+        if((*pairs)->pair->sig == NULL) {
             perror("Erreur allocation signature");
             free((*pairs)->pair);
             free(*pairs);
+            *pairs = NULL;
             return -1;
         }
         strcpy((*pairs)->pair->sig, sig);
@@ -205,11 +209,9 @@ int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero
             return -1;
         }
         memset(*encheres, 0, sizeof(struct liste_encheres));
-
         (*encheres)->numero = numero;
         (*encheres)->suivant = NULL;
 
-        // Initialiser la liste_prix
         (*encheres)->liste_prix = malloc(sizeof(struct prix_dominant));
         if ((*encheres)->liste_prix == NULL) {
             perror("Erreur lors de l'allocation de struct prix_dominant");
@@ -219,13 +221,29 @@ int add_suivant_liste_encheres(struct liste_encheres **encheres, uint32_t numero
         }
         (*encheres)->liste_prix->id = id;
         (*encheres)->liste_prix->prix = prix;
+        (*encheres)->liste_prix->suivant = NULL;
 
         return 0;
     }
 
-    // Si on est déjà sur un noeud avec le même numero, on ne fait rien (ou tu peux ajouter ici un append à liste_prix si tu veux)
+    // Si le numéro est déjà présent, on ajoute le prix dans la liste_prix
+    if ((*encheres)->numero == numero) {
+        // Ajout en tête dans liste_prix
+        struct prix_dominant *nouveau = malloc(sizeof(struct prix_dominant));
+        if (nouveau == NULL) {
+            perror("Erreur lors de l'allocation struct prix_dominant");
+            return -1;
+        }
+        nouveau->id = id;
+        nouveau->prix = prix;
+        nouveau->suivant = (*encheres)->liste_prix;
+        (*encheres)->liste_prix = nouveau;
+        return 0;
+    }
+
     return add_suivant_liste_encheres(&(*encheres)->suivant, numero, prix, id);
 }
+
 
 int retirer_prix_dans_enchere(struct liste_encheres *encheres_actifs, uint16_t id) {
     struct liste_encheres *courant = encheres_actifs;
@@ -249,11 +267,26 @@ int change_prix_liste_encheres(struct liste_encheres **encheres_actif, uint32_t 
 }
 
 
-struct prix_dominant *retourne_liste_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv){
-    if(encheres_actifs->numero == numv) return encheres_actifs->liste_prix;
-    else if(encheres_actifs->suivant == NULL) return NULL;
-    else return retourne_liste_prix_liste_enchere(encheres_actifs->suivant, numv);
+struct prix_dominant *retourne_liste_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv) {
+    puts("previens à l'avance aussi");
+    if (encheres_actifs == NULL) {
+        puts("Erreur: encheres_actifs est NULL au début !");
+        return NULL;
+    }
+    while (encheres_actifs != NULL) {
+        printf("Adresse du noeud actuel: %p\n", (void*)encheres_actifs);
+        printf("numero = %u\n", encheres_actifs->numero);
+        if (encheres_actifs->numero == numv) {
+            if (encheres_actifs->liste_prix == NULL) {
+                puts("Attention: liste_prix est NULL !");
+            }
+            return encheres_actifs->liste_prix;
+        }
+        encheres_actifs = encheres_actifs->suivant;
+    }
+    return NULL;
 }
+
 
 /* Structures concernant les consensus (free)*/
 
@@ -274,9 +307,22 @@ void free_liste_pair(struct liste_pairs *input){
 
 void free_consensus(struct consensus *input){
     if(input != NULL){
-        free_consensus_pair(input->pair);
-        if(input->mess != NULL) free(input->mess);
-        free_liste_pair(input->liste_pairs);
+        // Libérer le pair principal
+        if(input->pair != NULL) {
+            free_consensus_pair(input->pair);
+        }
+        
+        // Libérer le message
+        if(input->mess != NULL) {
+            free(input->mess);
+        }
+        
+        // Libérer la liste des pairs
+        if(input->liste_pairs != NULL) {
+            free_liste_pair(input->liste_pairs);
+        }
+        
+        // Libérer la structure elle-même
         free(input);
     }
 }
@@ -295,8 +341,12 @@ void free_liste_infos(struct liste_infos *input){
 
 void free_rejoindre_enchere(struct rejoindre_enchere *input){
     if(input != NULL){
-        if(input->info != NULL) free(input->info);
-        free_liste_infos(input->info_pairs);
+        if(input->info != NULL) {
+            free(input->info);
+        }
+        if(input->info_pairs != NULL) {
+            free_liste_infos(input->info_pairs);
+        }
         free(input);
     }
 }
@@ -332,9 +382,8 @@ void free_contenu_message(contenu_message *input, int code){
         free_enchere(input->enchere);
     }
 
-    if(code != 3 && code != 50) {
-        free(input);
-    }
+    // Toujours free input, sauf si c'est NULL (déjà géré plus haut)
+    free(input);
 }
 
 void free_liste_prix(struct prix_dominant *liste) {

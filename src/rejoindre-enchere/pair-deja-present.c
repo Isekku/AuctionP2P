@@ -153,8 +153,6 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
     //Envoie au nouveau pair les informations des autres pairs.
     free(message);
     message = create_nb_message(&length, (uint16_t) *id, size_liste_infos(*infos), &addr_enchere, *infos);
-    struct message *sreponse = reseau_to_structure(message);
-    afficher_message(sreponse);
 
     if(message == NULL){
         fprintf(stderr, "Erreur lors de la création du message code 7");

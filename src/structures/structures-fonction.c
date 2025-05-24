@@ -39,31 +39,35 @@ int get_all_pairs(int nb, uint8_t *buffer, struct liste_pairs **liste_pairs){
     printf("NB:%u\n", nb);
     for(int i = 0; i < nb; i++){
         uint16_t id_pair = convert_to_uint16(buffer);
-        printf("ID_PAIR n-%d: %u\n",i, id_pair);
+        printf("ID_PAIR n-%d: %u\n", i, id_pair);
 
-        uint8_t lsig_pair = *(buffer + 2); // On fait un décalage de 2 de plus pour être juste après lsig du cas NB <= 3
-        printf("LSIG_PAIR n-%d: %u\n",i, lsig_pair);
+        uint8_t lsig_pair = *(buffer + 2);
+        printf("LSIG_PAIR n-%d: %u\n", i, lsig_pair);
+        
         char *sig_pair = malloc(lsig_pair + 1);
         if(sig_pair == NULL){
             perror("Erreur lors de l'allocation de la signature d'un pair");
             return -1;
         }
 
-
         memcpy(sig_pair, buffer + 3, lsig_pair);
         sig_pair[lsig_pair] = '\0';
 
+        // add_suivant_liste_pairs fait une copie de sig_pair
         if(add_suivant_liste_pairs(liste_pairs, id_pair, sig_pair) == -1){
             free(sig_pair);
             perror("Erreur lors de l'ajout d'un élément dans la liste des pairs");
             return -1;
-        };
-        free(sig_pair); // AJOUT A CAUSE DU SEGMENTATION FAULT
+        }
+        
+        // IMPORTANT: Libérer sig_pair après l'ajout car add_suivant_liste_pairs fait une copie
+        free(sig_pair);
 
-        buffer += (2 + 1 + lsig_pair); // On fait un décalage de lsig_pair en plus pour être à la position du consesus_pair suivant
+        buffer += (2 + 1 + lsig_pair);
     }
     return 0;
 }
+
 
 /**
  * Fonction permettant de créer une structure consensus en fonction du code donné en paramètre.
@@ -146,35 +150,19 @@ struct consensus *make_struct_consensus(int code, uint8_t *buffer){
  */
 int get_all_infos(int nb, uint8_t *buffer, struct liste_infos **liste_infos){
     for(int i = 0; i < nb; i++){
-        struct info *info;
+        struct info info_temp;  // Structure temporaire sur la pile
+        
+        info_temp.id = convert_to_uint16(buffer);
+        memcpy(&info_temp.ip, buffer+2, sizeof(struct in6_addr));
+        info_temp.port = convert_to_uint16(buffer + 2 + 16);
+        memcpy(info_temp.cle, buffer+2+16+2, KEY_SIZE);
+        info_temp.cle[KEY_SIZE] = '\0';
 
-        uint16_t id = 0;
-        struct in6_addr *ip;
-        uint16_t port = 0;
-
-        if((info = malloc(sizeof(struct info))) == NULL){
-            perror("Erreur lors de l'allocation de la structure info");
+        // add_suivant_liste_infos fait une copie de info_temp
+        if(add_suivant_liste_infos(liste_infos, &info_temp) == -1){
             return -1;
         }
-        if((ip = malloc(sizeof(struct in6_addr))) == NULL){
-            perror("Erreur lors de l'allocation de la structure in6_addr");
-            free(info);
-            return -1;
-        }
-
-        id = convert_to_uint16(buffer);
-        memcpy(ip, buffer+2, 16);
-        port = convert_to_uint16(buffer + 2 + 16);
-        memcpy(info->cle, buffer+2+16+2, KEY_SIZE);
-        info->cle[KEY_SIZE] = '\0';
-
-        info->id = id;
-        info->ip = *ip;
-        info->port = port;
-
-        if(add_suivant_liste_infos(liste_infos, info) == -1){
-            return -1;
-        }
+        
         buffer += (2+16+2+KEY_SIZE);
     }
     return 0;
@@ -191,11 +179,10 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
     struct liste_infos *liste_infos = NULL;
 
     uint16_t id = 0;
-    struct in6_addr *ip = NULL;
     uint16_t port = 0;
     uint16_t nb = 0;
 
-    if((res = malloc(sizeof (struct rejoindre_enchere))) == NULL){
+    if((res = malloc(sizeof(struct rejoindre_enchere))) == NULL){
         perror("Erreur lors de l'allocation de la structure rejoindre_enchere");
         goto error;
     }
@@ -205,16 +192,12 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
         goto error;
     }
 
-    if((ip = malloc(sizeof(struct in6_addr))) == NULL){
-        perror("Erreur lors de l'allocation de la structure in6_addr");
-        goto error;
-    }
-
     id = convert_to_uint16(buffer);
     
     if(code != 51){
-        memcpy(ip, buffer+2, 16); //On a fait +2 parce qu'on est après le ID et 16 parce que c'est la taille d'une adresse ip
-
+        // Copie directe de l'IP, pas besoin d'allouer
+        memcpy(&info->ip, buffer+2, sizeof(struct in6_addr));
+        
         port = convert_to_uint16(buffer+2+16);  
 
         info->cle[0] = '\0';  
@@ -222,7 +205,6 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
             memcpy(info->cle, buffer+2+16+2, KEY_SIZE);
             info->cle[KEY_SIZE] = '\0';
         }
-
         else if(code == 7){
             nb = convert_to_uint16(buffer+2+16+2);
             uint8_t *info_pairs = buffer+2+16+2+2;
@@ -231,7 +213,6 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
     }
 
     info->id = id;
-    memcpy(&info->ip, ip, sizeof(info->ip));
     info->port = port;
 
     res->info = info;
@@ -243,7 +224,6 @@ struct rejoindre_enchere *make_struct_rejoindre_enchere(int code, uint8_t *buffe
         if(res != NULL) free_rejoindre_enchere(res);
         if(info != NULL) free(info);
         if(liste_infos != NULL) free_liste_infos(liste_infos);
-        if(ip != NULL) free(ip);
         return NULL;
 }
 
@@ -372,20 +352,14 @@ contenu_message *code_to_contenu_message(int code, uint8_t *buffer){
  * @return La structure message du message donné en argument sous forme réseau
  */
 struct message *reseau_to_structure(uint8_t *buffer){
-   
     assert(buffer != NULL);
     
     struct message *res;
     uint8_t code = buffer[0];
    
-    
-   
     contenu_message *contenu = code_to_contenu_message(code, buffer+1);
    
-    
-   
     res = malloc(sizeof(struct message));
-    
     
     if(res == NULL){
         
@@ -394,11 +368,9 @@ struct message *reseau_to_structure(uint8_t *buffer){
         }
         return NULL;
     }
-    
   
     res->code = code;
     res->message = contenu;
-    
     
     return res;
 }

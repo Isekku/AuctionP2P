@@ -17,7 +17,13 @@
 #define TIMEOUT 5
 #define MAXBUF 1024
 
-
+char *strdup(const char *src) {
+    char *copy = malloc(strlen(src) + 1);
+    if (copy != NULL) {
+        strcpy(copy, src);
+    }
+    return copy;
+}
 
 uint8_t * validation(uint8_t *buf, struct liste_pairs **pairs){
     printf("on valide\n");
@@ -31,25 +37,34 @@ uint8_t * validation(uint8_t *buf, struct liste_pairs **pairs){
             goto error;
         }
         else {
-            
             struct consensus *reponse = mess->message->consensus;
-            u_int16_t idPair = reponse->pair->id;
-            char * sigPair = reponse->pair->sig;
-
-            //TODO: Validation de sécurité 
-
-            add_suivant_liste_pairs(pairs,idPair,sigPair);
-            printf("Le message de code 1: %s de l'id: %d",buf,idPair);
+            uint16_t idPair = reponse->pair->id;
             
+            // IMPORTANT: Copier la signature avant de libérer le message
+            char *sigPair_copy = strdup(reponse->pair->sig);
+            if(sigPair_copy == NULL) {
+                perror("Erreur allocation signature");
+                goto error;
+            }
+
+            // Maintenant on peut ajouter la copie à la liste
+            add_suivant_liste_pairs(pairs, idPair, sigPair_copy);
+            
+            // Et libérer notre copie locale après l'ajout
+            free(sigPair_copy);
+            
+            printf("Le message de code 1: %s de l'id: %d\n", buf, idPair);
+            
+            // Libérer le message maintenant
+            free_message(mess);
         }
     }
 
-
     return buf;
 
-        error:
-        return NULL;
-
+error:
+    if(mess != NULL) free_message(mess);
+    return NULL;
 }
 
 
@@ -175,12 +190,28 @@ int reponse_superviseur(uint16_t id, int socketUdp,uint8_t *sig, struct sockaddr
 
 }
 
-int consensus_superviseur(uint16_t id, int socketUdp,uint8_t *sig,struct sockaddr_in6 *addr_enchere, uint8_t *firstmessage,size_t length_firstmessage){
+int consensus_superviseur(uint16_t id, int socketUdp, uint8_t *sig, struct sockaddr_in6 *addr_enchere, uint8_t *firstmessage, size_t length_firstmessage){
     
     struct liste_pairs *pairs = NULL;
-    superviseur_en_attente(socketUdp,&pairs);
-    reponse_superviseur(id,socketUdp,sig,addr_enchere,firstmessage,length_firstmessage,pairs);
+    int result = 0;
+    
+    // Attendre les messages des pairs
+    if(superviseur_en_attente(socketUdp, &pairs) < 0) {
+        result = -1;
+        goto cleanup;
+    }
+    
+    // Envoyer la réponse
+    if(reponse_superviseur(id, socketUdp, sig, addr_enchere, firstmessage, length_firstmessage, pairs) < 0) {
+        result = -1;
+        goto cleanup;
+    }
 
-    return 0;
+    cleanup:
+        if(pairs != NULL) {
+            free_liste_pair(pairs);
+        }
+    
+    return result;
 }
 

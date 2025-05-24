@@ -17,7 +17,7 @@
 
 #define BUFSIZE 1024
 
-#define START_PORT 7002
+#define START_PORT 7003
 #define MAX_PORT 7100
 
 /**
@@ -164,6 +164,8 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
         goto error;
     }
 
+    free_message(reponse);
+    reponse = NULL;
     //En attente de la réception des autres pairs.
     memset(&buffer, 0, sizeof(buffer));
     int nb;
@@ -259,8 +261,9 @@ int reception_info(int sock, int *id, char *key, struct sockaddr_in6 addr_perso,
         info = reponse->message->rejoindre_enchere->info;
         if(connexion_vers_client_present(id, key, info, addr_perso, infos, sock_enchere, addr_enchere, interface) == -1) goto error;
     }
-    else return -1; //TODO : Gérer le cas où je reçois un code indésirable
+    else goto error;
 
+    free_message(reponse);
     return 1;
 
     error:
