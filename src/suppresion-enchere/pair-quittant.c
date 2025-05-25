@@ -22,7 +22,7 @@
 
 #define BUFSIZE 1024
 
-int envoi_desistement_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, struct info *infos){
+int envoi_desistement_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, struct liste_infos *infos){
     size_t length;
     uint8_t *message = create_quit(&length, id);
     if(message == NULL){

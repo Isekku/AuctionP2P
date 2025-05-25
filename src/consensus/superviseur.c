@@ -192,20 +192,31 @@ int reponse_superviseur(uint16_t id, int socketUdp,uint8_t *sig, struct sockaddr
 
 }
 
-int perte_udp(uint16_t id, int socketUdp, uint8_t *sig, uint8_t *firstmessage, size_t firstmessagelength, struct liste_infos *infos, struct liste_pairs *pairs) {
+int perte_udp(uint16_t id, int socketUdp, uint8_t *sig, uint8_t *firstmessage, size_t firstmessagelength, struct liste_infos *infos, struct liste_pairs **pairs) {
     
-    if(size_liste_infos(infos) == (size_liste_pairs(pairs) - 1)) {
-        return 0; // Pas de perte
+    // Calculer le nombre de pairs qui devraient répondre (total - moi)
+    int total_pairs = size_liste_infos(infos);
+    int pairs_repondus = size_liste_pairs(*pairs);
+    int pairs_attendus = total_pairs - 1; // -1 pour exclure le superviseur (moi)
+    
+    if(pairs_repondus >= pairs_attendus) {
+        printf("Tous les pairs ont déjà répondu\n");
+        return 0; // Tous les pairs ont répondu
     }
     
     // Faire maximum 2 tentatives
     for(int tentative = 1; tentative <= 2; tentative++) {
         printf("=== Tentative %d: Renvoi aux pairs manquants ===\n", tentative);
         
-        // Renvoyer aux pairs manquants
+        // Identifier et renvoyer aux pairs manquants
         struct liste_infos *temp_l_infos = infos;
+        int messages_envoyes = 0;
+        
         while(temp_l_infos != NULL) {
-            if((!in_liste_pairs(temp_l_infos->info.id, pairs)) && (temp_l_infos->info.id != id)) {
+  
+            if((temp_l_infos->info.id != id) && (!in_liste_pairs(temp_l_infos->info.id, *pairs))) {
+                
+                printf("Renvoi message au pair ID %d\n", temp_l_infos->info.id);
                 
                 struct sockaddr_in6 addr_pair;
                 memset(&addr_pair, 0, sizeof(addr_pair));
@@ -215,37 +226,70 @@ int perte_udp(uint16_t id, int socketUdp, uint8_t *sig, uint8_t *firstmessage, s
                 
                 if (sendto(socketUdp, firstmessage, firstmessagelength, 0, (struct sockaddr*)&addr_pair, sizeof(addr_pair)) < 0) {
                     perror("Erreur sendTo vers pair manquant");
+                } else {
+                    messages_envoyes++;
                 }
             }
             temp_l_infos = temp_l_infos->suivant;
         }
+        
+        printf("Messages renvoyés à %d pairs manquants\n", messages_envoyes);
+        
+        // Si aucun message à renvoyer, tous ont répondu
+        if(messages_envoyes == 0) {
+            printf("Aucun pair manquant trouvé\n");
+            return 0;
+        }
+        
+        // Attendre les réponses pendant 30 secondes maximum
         fd_set readfds, tempfds;
         struct timeval timeout;
         
         FD_ZERO(&readfds);
         FD_SET(socketUdp, &readfds);
         
+        // Utiliser un timeout de 30 secondes pour cette tentative
         timeout.tv_sec = 30;
         timeout.tv_usec = 0;
-        tempfds = readfds;
         
-        int ready = select(socketUdp + 1, &tempfds, NULL, NULL, &timeout);
-        
-        if(ready > 0 && FD_ISSET(socketUdp, &tempfds)){
-            char buf[1024];
-            int ret = recvfrom(socketUdp, buf, sizeof(buf), 0, NULL, NULL);
-            if(ret > 0) {
-                validation((uint8_t *)buf, &pairs);
+        while(1) {
+            tempfds = readfds;
+            
+            int ready = select(socketUdp + 1, &tempfds, NULL, NULL, &timeout);
+            
+            if(ready > 0 && FD_ISSET(socketUdp, &tempfds)){
+                char buf[1024];
+                int ret = recvfrom(socketUdp, buf, sizeof(buf), 0, NULL, NULL);
+                if(ret > 0) {
+                    if(validation((uint8_t *)buf, pairs) != NULL) {
+                        printf("Réponse reçue d'un pair\n");
+                        
+                        // Vérifier si tous les pairs ont maintenant répondu
+                        pairs_repondus = size_liste_pairs(*pairs);
+                        if(pairs_repondus >= pairs_attendus) {
+                            printf("Tous les pairs ont répondu après tentative %d\n", tentative);
+                            return 0;
+                        }
+                    }
+                }
+                
+                // Réinitialiser le timeout pour continuer à attendre
+                timeout.tv_sec = 30;
+                timeout.tv_usec = 0;
+            }
+            else if(ready == 0) {
+                printf("Timeout de 30s atteint pour la tentative %d\n", tentative);
+                break;
+            }
+            else if(ready < 0) {
+                perror("Erreur select");
+                break;
             }
         }
-        if(size_liste_infos(infos) == (size_liste_pairs(pairs) - 1)) {
-            printf("Tous les pairs ont répondu après tentative %d\n", tentative);
-            return 0;
-        }
+        
+        pairs_repondus = size_liste_pairs(*pairs);
+        printf("Après tentative %d: %d/%d pairs ont répondu\n", tentative, pairs_repondus, pairs_attendus);
     }
-    
-    printf("=== Pairs considérés comme absents après 2 tentatives ===\n");
-    // TODO: Appliquer le protocole de la section h) pour les pairs absents
     
     return 0;
 }
@@ -254,7 +298,7 @@ int consensus_superviseur(uint16_t id, int socketUdp,uint8_t *sig,struct sockadd
 
     struct liste_pairs *pairs = NULL;
     superviseur_en_attente(socketUdp,&pairs,infos);
-    perte_udp(id,socketUdp,sig,firstmessage,length_firstmessage,infos,pairs);
+    perte_udp(id,socketUdp,sig,firstmessage,length_firstmessage,infos,&pairs);
     reponse_superviseur(id,socketUdp,sig,addr_enchere,firstmessage,length_firstmessage,pairs,infos);
     free_liste_pair(pairs);
 

@@ -56,10 +56,14 @@ void reception_consensus(int socketEnchere,int *code){
         printf("Reception d'un message de Code 20\n");
     }
 
+    if(reponse != NULL) {
+        free_message(reponse);
+    }
+
     //VALIDATION SÉCURITÉ
 }
 
-int supervise_consensus(uint16_t id,int socketUdp,int socketEnchere, struct sockaddr_in6 *addr_superviseur,u_int8_t *messagerecv,size_t length_messagerecv){
+int supervise_consensus(uint16_t id,int socketUdp,int socketEnchere, struct sockaddr_in6 *addr_superviseur,uint8_t *messagerecv,size_t length_messagerecv, struct liste_infos *infos){
 
     //TODO : Sécurité création de la signature 
 
@@ -94,7 +98,10 @@ int supervise_consensus(uint16_t id,int socketUdp,int socketEnchere, struct sock
     timeout.tv_usec = 0;
     int receivecode2 = 0;
 
+    int cpt = 0;
+
     while(1){
+        if(cpt == size_liste_infos(infos) - 1) break;
         tempfds = initial;
         timeout.tv_sec = 20;
         timeout.tv_usec = 0;
@@ -111,6 +118,7 @@ int supervise_consensus(uint16_t id,int socketUdp,int socketEnchere, struct sock
         else if(ready > 0){
             if(FD_ISSET(socketEnchere, &tempfds)){       
                 reception_consensus(socketEnchere,&receivecode2);
+                cpt++;
             }
         }
     }
@@ -123,6 +131,3 @@ int supervise_consensus(uint16_t id,int socketUdp,int socketEnchere, struct sock
 
     error : return -1;
 }
-    
-    
-

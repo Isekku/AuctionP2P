@@ -241,12 +241,12 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                         goto error;
                     }
                     case 8: {
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         if(mise_en_place_enchere(encheres_actifs, reponse->message->enchere) == -1) goto error;
                         else break;
                     }
                     case 9: {
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         if(isSuperviseur && numvSupervise == reponse->message->enchere->numero){
                             verifier_validite_nouveau_prix(sock_perso_udp, *id, addr_enchere, encheres_actifs, reponse->message->enchere,*infos);
                             compte_warning = 0;
@@ -254,56 +254,51 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                         else break; 
                     }
                     case 10: {
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         if(mise_a_jour_enchere(encheres_actifs, reponse->message->enchere) == -1) goto error;
                         else break;
                     }
                     case 11: {
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         puts("Bon, j'ai reçu un warning du superviseur... Je devrais peut être miser encore juste au cas où...");
                         break;
                     }
                     case 12: {
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         remove_suivant_liste_encheres(encheres_actifs, reponse->message->enchere->numero);
                         puts("Bah c'est bon j'ai enlevé l'enchère de mon truc");
                         break;
                     }
                     case 13: {
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         puts("Au revoir la pair !");
                         retirer_pair_liste(infos, encheres_actifs, reponse->message->enchere);
                         break;
                     }
                     case 14: {
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         puts("Le pair à refusé le message car concurrence");
                         break;
                     }
                     case 15: {
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         puts("Le pair à refusé le message mais je l'ajoute quand même à la liste au cas où y'a un gars qui quitte t'as capté");
                         change_prix_liste_encheres(encheres_actifs, reponse->message->enchere->numero, reponse->message->enchere->prix, reponse->message->enchere->id);
                         break;
                     }
                     case 16: {
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         break;
                     };
                     case 17: {
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         break;
                     };
                     case 18: {
                         printf("Message code 18 reçu ! ID superviseur : %d, Nombre de pairs: %d\n", reponse->message->enchere->id, reponse->message->enchere->numero);
-                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength);
+                        supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         break;
                     };
-                }
-
-                if(reponse != NULL) {
-                    free_message(reponse);
-                    reponse = NULL;
                 }
 
                 if(reponse != NULL) {

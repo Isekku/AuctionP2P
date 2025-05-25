@@ -64,9 +64,9 @@ int size_liste_pairs(struct liste_pairs *pairs){
     return 1 + size_liste_pairs(pairs->suivant);
 }
 
-int info_exists(struct liste_infos *infos, struct info *nouvelle_info) {
+int info_exists(struct liste_infos *infos, struct info nouvelle_info) {
     while (infos != NULL) {
-        if (infos->info.id == nouvelle_info->id) {  // ou une autre comparaison pertinente
+        if (infos->info.id == nouvelle_info.id) {  // ou une autre comparaison pertinente
             return 1;  // existe déjà
         }
         infos = infos->suivant;
@@ -75,28 +75,21 @@ int info_exists(struct liste_infos *infos, struct info *nouvelle_info) {
 }
 
 int add_suivant_liste_infos(struct liste_infos **infos, struct info *nouvelle_info) {
-    if (infos == NULL) {
-        fprintf(stderr, "ERREUR: pointeur vers liste_infos est NULL !\n");
-        return -1;
-    }
-
-    if (*infos == NULL) {
+    if(*infos == NULL){
         *infos = malloc(sizeof(struct liste_infos));
-        if (*infos == NULL) {
-            perror("Erreur allocation liste_infos");
+        if(*infos == NULL){
+            perror("Erreur lors de l'allocation de la structure liste_infos");
             return -1;
         }
-        (*infos)->info = *nouvelle_info;  // copie directe
+        memset(*infos, 0, sizeof(struct liste_infos));  
+        
+        // CORRECTION: Copie directe dans la structure (pas de malloc séparé)
+        memcpy(&(*infos)->info, nouvelle_info, sizeof(struct info));
+        
         (*infos)->suivant = NULL;
         return 0;
-    } else {
-        if (info_exists(*infos, nouvelle_info)) {
-            // L'info est déjà dans la liste, on n'ajoute pas
-            return 0;
-        }
-        // Avancer vers le suivant jusqu'à NULL
-        return add_suivant_liste_infos(&(*infos)->suivant, nouvelle_info);
     }
+    else return add_suivant_liste_infos(&(*infos)->suivant, nouvelle_info);
 }
 
 
@@ -344,11 +337,10 @@ void free_consensus(struct consensus *input){
 /* Structures concernant l'adhésion dans les enchères (free)*/
 
 void free_liste_infos(struct liste_infos *input){
-    struct liste_infos *tmp;
-    while(input != NULL){
-        tmp = input;
-        input = input->suivant;
-        free(tmp);
+    if(input != NULL){
+        // PAS BESOIN de free(input->info) car c'est maintenant une structure directe
+        free_liste_infos(input->suivant);
+        free(input); // On libère juste le nœud
     }
 }
 

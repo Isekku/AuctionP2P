@@ -147,7 +147,7 @@ int gestion_commande_terminal(char *buffer, int sock_perso_udp, struct sockaddr_
             fprintf(stderr, "Vous ne pouvez pas initier une nouvelle vente car vous supervisez déjà une\n");
         }
         else{
-            initier_vente(sock_perso_udp, addr_enchere, id, *cpt, commande->argument1, encheres_actifs, numvSupervise, isSuperviseur);
+            initier_vente(sock_perso_udp, addr_enchere, id, *cpt, commande->argument1, encheres_actifs, numvSupervise, isSuperviseur, infos);
             *cpt = *cpt + 1;
 
             *delai = malloc(sizeof(struct timeval));
