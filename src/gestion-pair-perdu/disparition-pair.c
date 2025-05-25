@@ -41,5 +41,6 @@ int disparition_pair(int sock_perso, struct sockaddr_in6 addr_enchere, int id, u
     return 1;
 
     error:
-        if(message != NULL) return -1;
+        if(message != NULL) free(message);
+        return -1;
 }

@@ -48,8 +48,8 @@ int disparition_superviseur(int sock_perso, int sock_enchere, struct sockaddr_in
         timeout.tv_sec = 1;
         timeout.tv_usec = 0;
 
-        char buf[1024];
-        int ret = select(sock_enchere + 1, &readfds, NULL, NULL, &timeout);
+        uint8_t buf[1024];
+        int ret = select(sock_enchere + 1, &temp, NULL, NULL, &timeout);
 
         if (ret == -1) {
             perror("Erreur lors de l'utilisation de select");
