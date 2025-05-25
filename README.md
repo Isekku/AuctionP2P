@@ -15,7 +15,7 @@ make
 Pour lancer un pair d’enchère :
 
 ```bash
-./auctionP2P
+./auctionP2P <adresse_personnelle> <port_personnel> <addresse_liaison> <port_liaison> <id_souhaité> <interface>
 ```
 
 Chaque exécution lance un nouveau pair. On peut en lancer autant qu'on veut.
