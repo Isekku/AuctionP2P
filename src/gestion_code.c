@@ -45,6 +45,10 @@ void sigint_handler(int sig) {
     stop = 1;
 }
 
+void clear_terminal() {
+    printf("\033[H\033[J");
+}
+
 /**
  * Fonction permettant de comparer deux struct sockaddr_in6 et renvoie 1 s'ils sont égaux.
  */
@@ -61,15 +65,17 @@ int compare_sockaddr_in6(struct sockaddr_in6 *addr1, struct sockaddr_in6 *addr2)
 }
 
 void affiche_etat_courant(int id, struct liste_infos *infos){
-    puts("Affichage état courant :");
-    printf("ID : %d\n", id);
-    puts("Liste Infos :");
-    afficher_liste_infos(infos);
+    printf("Votre ID : %d\n", id);
+    printf("Pair actif : [");
+    afficher_pretty_liste_infos(infos);
 }
 
 void affiche_enchere_courant(struct liste_encheres *enchere_actif){
-    puts("Affichage liste_enchere");
-    afficher_liste_enchere(enchere_actif);
+    puts("Affichage liste_enchere :");
+    if(enchere_actif == NULL){
+        puts("Aucun");
+    }
+    else afficher_liste_enchere(enchere_actif);
 }
 
 int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres **encheres_actifs, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
@@ -80,11 +86,7 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
     strncpy(info_perso.cle, "Les sanglots longs des violons de l'automnes blessent mon coeur d'une longueur monotone tout suffoquant blemme quand sonne l'heure je me souviens des jours anciens et je pleures :(", KEY_SIZE);
     info_perso.cle[KEY_SIZE] = '\0';
     
-    puts("probleme 1");
     add_suivant_liste_infos(infos, &info_perso);
-    puts("probleme 2");
-    affiche_enchere_courant(*encheres_actifs);
-    puts("S'il vient pas, c'est la merde");
 
     struct message *reponse = NULL;
 
@@ -118,17 +120,11 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
     signal(SIGINT, sigint_handler);
     while(!stop){
         tempfds = initial;
+        clear_terminal();
         affiche_etat_courant(*id, *infos);
         affiche_enchere_courant(*encheres_actifs);
-        puts("Je vérifie si on m'a envoyé un message...");
-        printf("Sockets surveillées: perso_udp=%d, perso_tcp=%d, liaison=%d, enchere=%d, max=%d\n", 
-        sock_perso_udp, sock_perso_tcp, sock_liaison, sock_enchere, max);
-
-        // Juste avant le select
-        for(int i = 0; i <= max; i++) {
-        if(FD_ISSET(i, &tempfds)) printf("%d ", i);
-            }
-        printf("\n");
+        printf("Entrez une commande : ");
+        fflush(stdout);
 
         int ready = select(max + 1, &tempfds, NULL, NULL, delai_temp);
         if(ready == -1) goto error;
@@ -154,12 +150,6 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
 
         for(int sock = 0; sock < max+1; sock++){
             if(FD_ISSET(sock, &tempfds)){
-                printf("Activité détectée sur socket %d", sock);
-                if(sock == sock_liaison) printf(" (socket liaison multicast)");
-                else if(sock == sock_perso_udp) printf(" (socket perso UDP)");
-                else if(sock == sock_perso_tcp) printf(" (socket perso TCP)");
-                else if(sock == sock_enchere) printf(" (socket enchère)");
-                printf("\n");
                 int recvlength;
                 uint8_t mess_recv[BUFSIZE];
                 struct sockaddr_in6 addr_pair = {0};
@@ -189,8 +179,6 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
 
                 int sock_pair; //Cas TCP
 
-                printf("Message détecté de la socket %d !\n", sock);
-
                 if(sock == sock_perso_tcp){
                     sock_pair = accept(sock, NULL, NULL);
                     if(recv(sock_pair, mess_recv, BUFSIZE, 0) < 0){
@@ -200,7 +188,6 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                 }
                 else {
                     recvlength = recvfrom(sock, mess_recv, BUFSIZE, 0,(struct sockaddr *) &addr_pair, &addr_pair_len);
-                    printf("Reçu %d octets de ", recvlength);
                     if( recvlength< 0){
                         perror("Erreur lors de la réception du message sur les socket UDP");
                         goto error;
@@ -210,13 +197,10 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                 reponse = reseau_to_structure(mess_recv);
 
                 if(reponse->code != 9 && compare_sockaddr_in6(&addr_perso, &addr_pair) == 1){
-                    puts("Ah merde, c'est moi...");
                     free_message(reponse);
                     reponse = NULL;
                     continue;
                 }
-
-                printf("Il s'agit d'un message de code %d\n", reponse->code);
 
                 switch(reponse->code){
                     case 1: break;
@@ -230,11 +214,9 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                         else break;
                     }
                     case 50: {
-                        printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
                         goto error;
                     }
                     case 51: {
-                        printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
                         goto error;
                     }
                     case 6: {
@@ -242,7 +224,6 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                         else break;
                     }
                     case 7: {
-                        printf("La réception de ce message hors contexte n'est pas possible (code : %d)\n", reponse->code);
                         goto error;
                     }
                     case 8: {
@@ -265,29 +246,24 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                     }
                     case 11: {
                         supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
-                        puts("Bon, j'ai reçu un warning du superviseur... Je devrais peut être miser encore juste au cas où...");
                         break;
                     }
                     case 12: {
                         supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         remove_suivant_liste_encheres(encheres_actifs, reponse->message->enchere->numero);
-                        puts("Bah c'est bon j'ai enlevé l'enchère de mon truc");
                         break;
                     }
                     case 13: {
                         supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
-                        puts("Au revoir la pair !");
                         retirer_pair_liste(infos, encheres_actifs, reponse->message->enchere);
                         break;
                     }
                     case 14: {
                         supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
-                        puts("Le pair à refusé le message car concurrence");
                         break;
                     }
                     case 15: {
                         supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
-                        puts("Le pair à refusé le message mais je l'ajoute quand même à la liste au cas où y'a un gars qui quitte t'as capté");
                         change_prix_liste_encheres(encheres_actifs, reponse->message->enchere->numero, reponse->message->enchere->prix, reponse->message->enchere->id);
                         break;
                     }
@@ -302,7 +278,6 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                         break;
                     };
                     case 18: {
-                        printf("Message code 18 reçu ! ID superviseur : %d, Nombre de pairs: %d\n", reponse->message->enchere->id, reponse->message->enchere->numero);
                         supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
                         break;
                     };

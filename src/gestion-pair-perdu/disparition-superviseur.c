@@ -43,40 +43,6 @@ int disparition_superviseur(int sock_perso, int sock_enchere, struct sockaddr_in
     FD_ZERO(&readfds);
     FD_SET(sock_enchere, &readfds);
 
-    while(1){
-        temp = readfds;
-        timeout.tv_sec = 1;
-        timeout.tv_usec = 0;
-
-        uint8_t buf[1024];
-        int ret = select(sock_enchere + 1, &temp, NULL, NULL, &timeout);
-
-        if (ret == -1) {
-            perror("Erreur lors de l'utilisation de select");
-            goto error;
-        } 
-        else if (ret == 0) {
-            break;
-        } 
-        else if (FD_ISSET(sock_enchere, &readfds)) {
-            if(recvfrom(sock_enchere, buf, 1024, 0, NULL, NULL) < 0){
-                perror("Erreur lors de la réception d'un message lors de la disparition");
-                goto error;
-            }
-            reponse = reseau_to_structure(buf);
-            if(reponse == NULL){
-                fprintf(stderr, "Erreur lors de la transformation du message en structure\n");
-                goto error;
-            }
-
-            if(reponse->code == 16){
-                if(reponse->message->enchere->id > id){
-                    return disparition_superviseur(sock_perso, sock_enchere, addr_enchere, id, numv, infos, 17);
-                }
-            }
-        }
-    }
-
     consensus_superviseur(id, sock_perso, (uint8_t *) "Sekou", &addr_enchere, message, length, infos);
 
     free(message);

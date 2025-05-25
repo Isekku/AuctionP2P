@@ -275,18 +275,11 @@ int change_prix_liste_encheres(struct liste_encheres **encheres_actif, uint32_t 
 
 
 struct prix_dominant *retourne_liste_prix_liste_enchere(struct liste_encheres *encheres_actifs, uint32_t numv) {
-    puts("previens à l'avance aussi");
     if (encheres_actifs == NULL) {
-        puts("Erreur: encheres_actifs est NULL au début !");
         return NULL;
     }
     while (encheres_actifs != NULL) {
-        printf("Adresse du noeud actuel: %p\n", (void*)encheres_actifs);
-        printf("numero = %u\n", encheres_actifs->numero);
         if (encheres_actifs->numero == numv) {
-            if (encheres_actifs->liste_prix == NULL) {
-                puts("Attention: liste_prix est NULL !");
-            }
             return encheres_actifs->liste_prix;
         }
         encheres_actifs = encheres_actifs->suivant;

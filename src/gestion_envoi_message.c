@@ -160,7 +160,6 @@ int gestion_commande_terminal(char *buffer, int sock_perso_udp, struct sockaddr_
             memset(*delai, 0, sizeof(struct timeval));
             (*delai)->tv_sec = 30;
             (*delai)->tv_usec = 0;
-            puts("J'ai bien initialisé le délai entre les ventes");
         }
     }
     else{

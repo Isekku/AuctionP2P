@@ -38,13 +38,10 @@ uint32_t convert_to_uint32(uint8_t *input) {
  * @param liste_pairs Un pointeur vers où sera stocké les pairs
  */
 int get_all_pairs(int nb, uint8_t *buffer, struct liste_pairs **liste_pairs){
-    printf("NB:%u\n", nb);
     for(int i = 0; i < nb; i++){
         uint16_t id_pair = convert_to_uint16(buffer);
-        printf("ID_PAIR n-%d: %u\n", i, id_pair);
 
         uint8_t lsig_pair = *(buffer + 2);
-        printf("LSIG_PAIR n-%d: %u\n", i, lsig_pair);
         
         char *sig_pair = malloc(lsig_pair + 1);
         if(sig_pair == NULL){
@@ -83,33 +80,27 @@ struct consensus *make_struct_consensus(int code, uint8_t *buffer){
     struct consensus_pair *pair = NULL;
     struct liste_pairs *liste_pairs = NULL;
 
-    printf("CODE: %u\n", code);
     if((res = malloc(sizeof(struct consensus))) == NULL){
         perror("Erreur lors de l'allocution de consensus");
         goto error;
     }
     uint16_t id = convert_to_uint16(buffer);
-    printf("ID: %u\n", id);
 
     uint8_t lmess = *(buffer + 2); //On fait un décalage de 2 car les 2 premiers octets représente l'id
-    printf("LMESS: %u\n", lmess);
     if((mess = malloc(lmess + 1)) == NULL){
         perror("Erreur lors de l'allocation du message");
         goto error;
     }
     memcpy(mess, buffer + 2 + 1, lmess); // On fait un décalage de 1 car l'octet d'avant représentait la taille
     mess[lmess] = '\0';
-    printf("MESS: %s\n", mess);
 
     uint8_t lsig = *(buffer + 2 + 1 + lmess); // On fait un décalage de lmess pour être juste après le message
-    printf("LSIG: %u\n", lsig);
     if((sig = malloc(lsig + 1)) == NULL){
         perror("Erreur lors de l'allocation de la signature");
         goto error;
     }
     memcpy(sig, buffer + 2 + 1 + lmess + 1, lsig); // On fait un décalage de 1 en plus pour être juste après lsig
     sig[lsig] = '\0';
-    printf("SIG: %s\n", sig);
 
     if((pair = malloc(sizeof(struct consensus_pair))) == NULL){
         perror("Erreur lors de l'allocation du consensus_pair");
@@ -311,15 +302,11 @@ error:
  * @return un struct consensus si le code vaut 1 ou 2, un struct rejoindre_enchere si le code est vaut 4, 5, 6, 7 ou un struct enchere si le code est entre 8 et 18.
  */
 contenu_message *code_to_contenu_message(int code, uint8_t *buffer){
-  
-    
     assert(buffer != NULL);
     
     if(code == 3 || code == 50) {
-        printf("Code 3 ou 50, return NULL\n");
         return NULL;
     }
-    
    
     contenu_message *contenu = malloc(sizeof(contenu_message));
   
@@ -378,7 +365,6 @@ struct message *reseau_to_structure(uint8_t *buffer){
 }
 
 int size_of_code_2_format(struct liste_pairs *pairs){
-    printf("size of code 2");
     int size = 0;
     struct liste_pairs * temp = pairs;
 

@@ -155,10 +155,7 @@ int connexion_vers_client_present(int *id, char* key, struct info *info_pair, st
     reponse = reseau_to_structure(buffer);
 
     //Réception du message de Q
-    if(reponse->code == 50){
-        puts("Identifiant accepté par Q.");
-    }
-    else if(reponse->code == 51){
+    if(reponse->code == 51){
         printf("Identifiant refusé par Q. Donc attribution d'un nouvel identifiant : %d\n", reponse->message->rejoindre_enchere->info->id);
         *id = reponse->message->rejoindre_enchere->info->id;
     }

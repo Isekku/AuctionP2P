@@ -133,7 +133,6 @@ int main(int argc, char **argv){
     }
 
     int id = atoi(argv[5]);
-    printf("Voici l'id que je veux : %d\n", id);
 
     int sock_perso_udp = -1;
     int sock_perso_tcp = -1;
@@ -151,16 +150,8 @@ int main(int argc, char **argv){
     struct liste_encheres *encheres_actif = NULL;
 
     if((sock_perso_udp = create_socket(argv[1], atoi(argv[2]), 0, &addr_perso, 0, interface)) == -1) goto error;
-    printf("Socket perso udp (%d) avec adresse : ", sock_perso_udp);
-    print_adresse(&addr_perso);
     if((sock_perso_tcp = create_socket(argv[1], atoi(argv[2]), 0, &addr_perso, 1, interface)) == -1) goto error;
-    printf("Socket perso tcp (%d) avec adresse : ", sock_perso_tcp);
-    print_adresse(&addr_perso);
-
     if((sock_liaison = create_socket(argv[3], atoi(argv[4]), 1, &addr_liaison, 0, interface)) == -1) goto error;
-    printf("Socket liaison (%d) avec adresse : ", sock_liaison);
-    print_adresse(&addr_liaison);
-    printf("Socket liaison abonnée au multicast ff02::1\n");
 
     int join = rejoindre_enchere(sock_perso_udp, addr_perso, addr_liaison, &info_pairs, &id, &sock_enchere, &addr_enchere, interface);
     if(join == -1) goto error;

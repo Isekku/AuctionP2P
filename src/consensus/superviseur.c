@@ -30,7 +30,6 @@ char *strdup(const char *src) {
 }
 
 uint8_t * validation(uint8_t *buf, struct liste_pairs **pairs){
-    printf("on valide\n");
     struct message * mess = reseau_to_structure(buf);
     if(mess==NULL){
         perror("Erreur de structuration du message");
@@ -56,9 +55,7 @@ uint8_t * validation(uint8_t *buf, struct liste_pairs **pairs){
             
             // Et libérer notre copie locale après l'ajout
             free(sigPair_copy);
-            
-            printf("Le message de code 1: %s de l'id: %d\n", buf, idPair);
-            
+                        
             // Libérer le message maintenant
             free_message(mess);
         }
@@ -76,10 +73,6 @@ error:
 int superviseur_en_attente(int socketUdp, struct liste_pairs **pairs, struct liste_infos *infos){
 
     char buf[MAXBUF];
-
-    printf("SocketUdp après : %d \n",socketUdp);
-
-    
 
     struct timeval timeout;
     timeout.tv_sec = TIMEOUT;
@@ -118,7 +111,6 @@ int superviseur_en_attente(int socketUdp, struct liste_pairs **pairs, struct lis
                     perror("Erreur de reception message Code1");
                     goto error;
                 }else{
-                    printf("Message recu d'un Pair\n");
                     if(validation((uint8_t *)buf,pairs) != NULL){
                         cpt++;
                         if(cpt == size_liste_infos(infos) - 1) break;
@@ -147,9 +139,6 @@ int reponse_superviseur(uint16_t id, int socketUdp,uint8_t *sig, struct sockaddr
         perror("Erreur sendTo en multidifusion par le superviseur dans le consensus d'un message de CODE 2");
         goto error;
     }
-    printf("Le superviseur envoie un Message de Code 2");
-
-
 
     free(mess);
 
@@ -207,24 +196,18 @@ int perte_udp(uint16_t id, int socketUdp, uint8_t *sig, uint8_t *firstmessage, s
     int pairs_attendus = total_pairs - 1; // -1 pour exclure le superviseur (moi)
     
     if(pairs_repondus >= pairs_attendus) {
-        printf("Tous les pairs ont déjà répondu\n");
         return 0; // Tous les pairs ont répondu
     }
     
     // Faire maximum 2 tentatives
     for(int tentative = 1; tentative <= 2; tentative++) {
-        printf("=== Tentative %d: Renvoi aux pairs manquants ===\n", tentative);
-        
         // Identifier et renvoyer aux pairs manquants
         struct liste_infos *temp_l_infos = infos;
         int messages_envoyes = 0;
         
         while(temp_l_infos != NULL) {
   
-            if((temp_l_infos->info.id != id) && (!in_liste_pairs(temp_l_infos->info.id, *pairs))) {
-                
-                printf("Renvoi message au pair ID %d\n", temp_l_infos->info.id);
-                
+            if((temp_l_infos->info.id != id) && (!in_liste_pairs(temp_l_infos->info.id, *pairs))) {                
                 struct sockaddr_in6 addr_pair;
                 memset(&addr_pair, 0, sizeof(addr_pair));
                 addr_pair.sin6_family = AF_INET6;
@@ -239,12 +222,9 @@ int perte_udp(uint16_t id, int socketUdp, uint8_t *sig, uint8_t *firstmessage, s
             }
             temp_l_infos = temp_l_infos->suivant;
         }
-        
-        printf("Messages renvoyés à %d pairs manquants\n", messages_envoyes);
-        
+                
         // Si aucun message à renvoyer, tous ont répondu
         if(messages_envoyes == 0) {
-            printf("Aucun pair manquant trouvé\n");
             return 0;
         }
         
@@ -268,13 +248,10 @@ int perte_udp(uint16_t id, int socketUdp, uint8_t *sig, uint8_t *firstmessage, s
                 char buf[1024];
                 int ret = recvfrom(socketUdp, buf, sizeof(buf), 0, NULL, NULL);
                 if(ret > 0) {
-                    if(validation((uint8_t *)buf, pairs) != NULL) {
-                        printf("Réponse reçue d'un pair\n");
-                        
+                    if(validation((uint8_t *)buf, pairs) != NULL) {                        
                         // Vérifier si tous les pairs ont maintenant répondu
                         pairs_repondus = size_liste_pairs(*pairs);
                         if(pairs_repondus >= pairs_attendus) {
-                            printf("Tous les pairs ont répondu après tentative %d\n", tentative);
                             return 0;
                         }
                     }
@@ -285,7 +262,6 @@ int perte_udp(uint16_t id, int socketUdp, uint8_t *sig, uint8_t *firstmessage, s
                 timeout.tv_usec = 0;
             }
             else if(ready == 0) {
-                printf("Timeout de 30s atteint pour la tentative %d\n", tentative);
                 break;
             }
             else if(ready < 0) {
@@ -295,7 +271,6 @@ int perte_udp(uint16_t id, int socketUdp, uint8_t *sig, uint8_t *firstmessage, s
         }
         
         pairs_repondus = size_liste_pairs(*pairs);
-        printf("Après tentative %d: %d/%d pairs ont répondu\n", tentative, pairs_repondus, pairs_attendus);
     }
     
     return 0;

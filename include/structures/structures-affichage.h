@@ -39,4 +39,6 @@ void afficher_liste_prix_dominant(struct prix_dominant *liste_prix);
 
 void afficher_liste_enchere(struct liste_encheres *encheres);
 
+void afficher_pretty_liste_infos(struct liste_infos *liste);
+
 #endif

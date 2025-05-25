@@ -62,6 +62,17 @@ void afficher_liste_infos(struct liste_infos *liste) {
     }
 }
 
+void afficher_pretty_liste_infos(struct liste_infos *liste) {
+    while (liste != NULL) {
+        printf("%d", liste->info.id); // ou juste liste->info.id si info n'est pas un pointeur
+        if (liste->suivant != NULL) {
+            printf(", ");
+        }
+        liste = liste->suivant;
+    }
+    printf("]\n");
+}
+
 /** Fonction d'affichage pour une structure rejoindre_enchere */
 void afficher_rejoindre_enchere(struct rejoindre_enchere *rejoindre) {
     if(rejoindre != NULL) {
@@ -98,16 +109,7 @@ void afficher_liste_prix_dominant(struct prix_dominant *liste_prix) {
         printf("Liste prix dominant vide\n");
         return;
     }
-
-    while (courant != NULL) {
-        // Vérifie que les données sont valides (optionnel)
-        if (courant->id == 0 && courant->prix == 0) {
-            printf("  [id ou prix non initialisés ou égaux à zéro]\n");
-        } else {
-            printf("  [id: %u, prix: %u]\n", courant->id, courant->prix);
-        }
-        courant = courant->suivant;
-    }
+    printf("  [id: %u, prix: %u] ", courant->id, courant->prix);
 }
 
 
@@ -115,8 +117,9 @@ void afficher_liste_enchere(struct liste_encheres *encheres){
     struct liste_encheres *courant = encheres;
     while (courant != NULL) {
         printf("Enchère numéro: %u\n", courant->numero);
-        printf("Liste des prix dominants :\n");
+        printf("Liste des prix dominants : ");
         afficher_liste_prix_dominant(courant->liste_prix);
+        puts("");
         courant = courant->suivant;
     }
 }

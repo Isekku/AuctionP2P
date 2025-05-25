@@ -45,14 +45,10 @@ int ajouts_nouveau_pair_dans_liste(struct liste_infos **infos, struct info *info
         fprintf(stderr,"Erreur lors de l'ajout de la paire dans la liste");
         return -1;
     }
-    puts("Ajouts du nouveau pair !");
     return 1;
 }
 
 int nouveau_participant(int sock_perso, int id, struct sockaddr_in6 addr_perso, struct sockaddr_in6 nouveau){
-    puts("Un nouveau participant à été détecté ! Il s'agit de : ");
-    print_adresse_2(&nouveau);
-    
     size_t length;
     uint8_t *mess = create_join_response(&length, id, &addr_perso);
     if(mess == NULL){
@@ -146,8 +142,6 @@ int envoi_information_vers_nouveau_pair(int sock_pair, struct rejoindre_enchere 
             close(sock);
             goto error;
         }
-
-        printf("Message d'information du nouveau pair envoyé au pair avec id %d\n", temp->info.id);
 
         close(sock);
         temp = temp->suivant;

@@ -25,7 +25,6 @@
 #define BUFSIZE 1024
 
 int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, int cpt, int prix, struct liste_encheres **encheres_actif, uint32_t *numvSupervise, int *isSuperviseur,struct liste_infos * infos){
-    puts("Bon, je vais initialiser la vente ! Et devenir le superviseur de la mort qui tue !");
 
     size_t length;
     uint32_t numv = (id << 16) | (cpt + 1);
@@ -55,9 +54,6 @@ int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
 }
 
 int verifier_validite_nouveau_prix(int sock_perso_udp, int id, struct sockaddr_in6 addr_enchere, struct liste_encheres **enchere_actifs, struct enchere *reponse, struct liste_infos *infos){
-    puts("J'ai reçu une proposition, je fais voir si elle est valide ou pas");
-    puts("are you ready");
-
     struct prix_dominant *prix_dom = retourne_liste_prix_liste_enchere(*enchere_actifs, reponse->numero);
     if (prix_dom == NULL) {
         fprintf(stderr, "Erreur : enchère avec numéro %u non trouvée\n", reponse->numero);
@@ -96,7 +92,6 @@ int verifier_validite_nouveau_prix(int sock_perso_udp, int id, struct sockaddr_i
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
     consensus_superviseur(id, sock_perso_udp, (uint8_t *) "Sekou", &addr_enchere, message, length, infos);
 
-    puts("Message envoyé avec succès. Peut-être l'enchère à été mis à jour");
     free(message);
     return 0;
 

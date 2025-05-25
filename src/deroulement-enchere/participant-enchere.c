@@ -64,10 +64,6 @@ int mise_en_place_enchere(struct liste_encheres **encheres_actif, struct enchere
 }
 
 int mise_a_jour_enchere(struct liste_encheres **enchere_actifs, struct enchere *reponse){
-    printf("Je vais mettre à jour le prix de l'enchère !\n");
-
-    if(change_prix_liste_encheres(enchere_actifs, reponse->numero, reponse->prix, reponse->id) == 0) puts("Bah, y'avait même pas l'enchère qui existait voyons !");
-    else puts("C'est bon le prix à changé ! (et pas le football)");
-
+    change_prix_liste_encheres(enchere_actifs, reponse->numero, reponse->prix, reponse->id);
     return 1;
 }

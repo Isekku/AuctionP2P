@@ -36,28 +36,17 @@ void reception_consensus(int socketEnchere,int *code, int *cpt){
     struct message *reponse = NULL;
     
     ssize_t length = recvfrom(socketEnchere,buff,sizeof(buff),0,NULL,NULL);
-    puts("j'ai reçu un message ! l'eau est revenue");
     if(length<0){
         perror("Erreur de Lecture d'un message de Code 2 ou 20");
     }
 
-    printf("Contenu brut du message (%zu octets) :\n",length);
-    for(int i = 0; i < length; i++) {
-        printf("%02x ", buff[i]);
-        if((i + 1) % 16 == 0) printf("\n"); // Nouvelle ligne tous les 16 octets
-    }
-    printf("\n");
-
-
     reponse = reseau_to_structure(buff);
     if(reponse->code==2){
-        printf("Reception d'un message de Code 2\n");
         *code = 1;
         *cpt = *cpt + 1;
     }
 
     else if(reponse->code==20){
-        printf("Reception d'un message de Code 20\n");
         *cpt = *cpt + size_liste_pairs(reponse->message->consensus->liste_pairs);
     }
 
@@ -73,15 +62,12 @@ int supervise_consensus(uint16_t id,int socketUdp,int socketEnchere, struct sock
     //TODO : Sécurité création de la signature 
 
     size_t length;
-    printf("On envoie à \n");
-    print_adresse_sup(addr_superviseur);
 
     uint8_t *message_to_send = create_consensus_peer_message(&length, id, messagerecv, length_messagerecv);
     if(message_to_send == NULL) {
         return -1;
     }
 
-    printf("envoi de la rep\n");
     int env = sendto(socketUdp, message_to_send, length, 0, (struct sockaddr *)addr_superviseur, sizeof(*addr_superviseur));
     
     // IMPORTANT: Libérer le message après l'envoi
@@ -96,7 +82,7 @@ int supervise_consensus(uint16_t id,int socketUdp,int socketEnchere, struct sock
     FD_ZERO(&initial);
     FD_ZERO(&tempfds);
     FD_SET(socketEnchere, &initial);
-    struct timeval timeout;
+    struct timeval timeout, temptime;
     
     tempfds = initial;
     timeout.tv_sec = 20;
@@ -108,21 +94,21 @@ int supervise_consensus(uint16_t id,int socketUdp,int socketEnchere, struct sock
     while(1){
         if(cpt == size_liste_infos(infos) - 1) break;
         tempfds = initial;
-        timeout.tv_sec = 20;
-        timeout.tv_usec = 0;
+        temptime = timeout;
 
-        int ready = select(socketEnchere + 1, &tempfds, NULL, NULL, &timeout);
+        int ready = select(socketEnchere + 1, &tempfds, NULL, NULL, &temptime);
         if(ready==0){
-            printf("Le temps est écoulé\n");
             break;
         }
         if(ready == -1){
-            fprintf(stderr, "Erreur lors de la sélection des socket pour attendre code 2");
             goto error;
         }
         else if(ready > 0){
             if(FD_ISSET(socketEnchere, &tempfds)){       
                 reception_consensus(socketEnchere,&receivecode2, &cpt);
+                if(receivecode2){
+                    timeout.tv_sec = 1;
+                }
             }
         }
     }
