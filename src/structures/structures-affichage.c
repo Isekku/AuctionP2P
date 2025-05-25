@@ -5,7 +5,9 @@
 #include <netinet/in.h>
 #include <arpa/inet.h> 
 
-#include "../../include/structures/structures-message.h"
+#include "structures/structures-affichage.h"
+
+#include "structures/structures-message.h"
 
 /** Fonction d'affichage pour une structure consensus_pair */
 void afficher_consensus_pair(struct consensus_pair *pair) {

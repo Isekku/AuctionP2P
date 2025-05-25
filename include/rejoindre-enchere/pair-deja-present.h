@@ -1,6 +1,9 @@
 #ifndef PAIR_DEJA_PRESENT
 #define PAIR_DEJA_PRESENT
 
+#include "structures/structures-message.h"
+
+
 /**
  * Informe un nouveau participant de l'identité et des informations du participant courant.
  * 

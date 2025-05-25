@@ -9,10 +9,13 @@
 #include <sys/time.h>  
 #include <unistd.h>   
 
-#include "../../include/messages.h"
-#include "../../include/structures/structures-affichage.h"
-#include "../../include/structures/structures-fonctions.h"
-#include "../../include/structures/structures-message.h"
+#include "rejoindre-enchere/pair-deja-present.h"
+
+#include "messages.h"
+
+#include "structures/structures-affichage.h"
+#include "structures/structures-fonctions.h"
+#include "structures/structures-message.h"
 
 void print_adresse_2(struct sockaddr_in6 *addr){
     char ip_str[INET6_ADDRSTRLEN];

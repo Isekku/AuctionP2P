@@ -2,7 +2,7 @@
 #define STRUCTURES_FONCTIONS_H
 
 #include <stdint.h>
-#include "structures-message.h"
+#include "structures/structures-message.h"
 
 struct message *reseau_to_structure(uint8_t *buffer);
 

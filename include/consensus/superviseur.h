@@ -4,8 +4,9 @@
 #include <stdint.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
-#include "../structures/structures-fonctions.h"
-#include "../structures/structures-message.h"
+
+#include "structures/structures-fonctions.h"
+#include "structures/structures-message.h"
 
 /**
  * Cette fonction initialise et gère le processus de consensus côté superviseur.

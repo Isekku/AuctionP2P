@@ -5,8 +5,8 @@
 #include <string.h>
 #include <unistd.h>
 #include <net/if.h>
-#include "../include/messages.h"
-#include "../include/structures/structures-fonctions.h"
+#include "messages.h"
+#include "structures/structures-fonctions.h"
 
 #define KEY_SIZE 113
 
@@ -341,7 +341,6 @@ uint8_t* create_consensus_supervisor_message(size_t *length, uint16_t id, const 
 
 //Message de code 20 
 uint8_t * create_large_consensus_supervisor_message(size_t *length, uint16_t id, uint16_t nb, struct liste_pairs *pairs){
-    uint8_t lsig = 0;
     uint8_t *buffer = malloc(5 + size_of_code_2_format(pairs));
     
     if(buffer == NULL) {

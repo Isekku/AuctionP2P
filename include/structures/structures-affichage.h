@@ -2,8 +2,8 @@
 #define STRUCTURES_AFFICHAGE_H
 
 #include <stdint.h>
-#include "../messages.h"
-#include "structures-message.h"
+#include "messages.h"
+#include "structures/structures-message.h"
 
 /* Affiche une structure consensus_pair */
 void afficher_consensus_pair(struct consensus_pair *pair);

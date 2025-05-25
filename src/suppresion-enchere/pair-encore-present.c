@@ -9,14 +9,16 @@
 #include <sys/time.h>  
 #include <unistd.h>   
 
-#include "../../include/messages.h"
+#include "suppression-enchere/pair-encore-present.h"
 
-#include "../../include/rejoindre-enchere/nouveau-pair.h"
-#include "../../include/rejoindre-enchere/pair-deja-present.h"
+#include "messages.h"
 
-#include "../../include/structures/structures-affichage.h"
-#include "../../include/structures/structures-fonctions.h"
-#include "../../include/structures/structures-message.h"
+#include "rejoindre-enchere/nouveau-pair.h"
+#include "rejoindre-enchere/pair-deja-present.h"
+
+#include "structures/structures-affichage.h"
+#include "structures/structures-fonctions.h"
+#include "structures/structures-message.h"
 
 #define BUFSIZE 1024
 

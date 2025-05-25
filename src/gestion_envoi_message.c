@@ -11,22 +11,24 @@
 #include <signal.h>
 #include <ctype.h>
 
-#include "../include/messages.h"
+#include "gestion_envoi_message.h"
 
-#include "../include/rejoindre-enchere/nouveau-pair.h"
-#include "../include/rejoindre-enchere/pair-deja-present.h"
+#include "messages.h"
 
-#include "../include/suppression-enchere/pair-encore-present.h"
-#include "../include/suppression-enchere/pair-quittant.h"
+#include "rejoindre-enchere/nouveau-pair.h"
+#include "rejoindre-enchere/pair-deja-present.h"
 
-#include "../include/finalisation-enchere/superviseur-warning.h"
+#include "suppression-enchere/pair-encore-present.h"
+#include "suppression-enchere/pair-quittant.h"
 
-#include "../include/deroulement-enchere/participant-enchere.h"
-#include "../include/deroulement-enchere/superviseur-enchere.h"
+#include "finalisation-enchere/superviseur-warning.h"
 
-#include "../include/structures/structures-affichage.h"
-#include "../include/structures/structures-fonctions.h"
-#include "../include/structures/structures-message.h"
+#include "deroulement-enchere/participant-enchere.h"
+#include "deroulement-enchere/superviseur-enchere.h"
+
+#include "structures/structures-affichage.h"
+#include "structures/structures-fonctions.h"
+#include "structures/structures-message.h"
 
 #define BUFSIZE 1024 
 

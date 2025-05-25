@@ -5,7 +5,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 
-#include "../structures/structures-message.h"
+#include "structures/structures-message.h"
 
 /**
  * Cette fonction permet à un pair d'envoyer son message de consensus

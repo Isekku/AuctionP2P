@@ -1,6 +1,9 @@
 #ifndef NOUVEAU_PAIR_H
 #define NOUVEAU_PAIR_H
 
+#include "structures/structures-message.h"
+
+
 /**
  * Établit une connexion TCP vers un pair existant pour s'identifier et récupérer la liste des pairs.
  * Initialise également une socket UDP multicast pour recevoir les enchères.

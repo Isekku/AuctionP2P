@@ -8,26 +8,29 @@
 #include <sys/select.h> 
 #include <sys/time.h>  
 #include <unistd.h>   
-#include "../include/consensus/supervise.h"
-#include "../include/consensus/superviseur.h"
 
-#include "../include/messages.h"
-#include "../include/gestion_envoi_message.h"
+#include "gestion_code.h"
 
-#include "../include/rejoindre-enchere/nouveau-pair.h"
-#include "../include/rejoindre-enchere/pair-deja-present.h"
+#include "consensus/supervise.h"
+#include "consensus/superviseur.h"
 
-#include "../include/suppression-enchere/pair-encore-present.h"
-#include "../include/suppression-enchere/pair-quittant.h"
+#include "messages.h"
+#include "gestion_envoi_message.h"
 
-#include "../include/finalisation-enchere/superviseur-warning.h"
+#include "rejoindre-enchere/nouveau-pair.h"
+#include "rejoindre-enchere/pair-deja-present.h"
 
-#include "../include/deroulement-enchere/participant-enchere.h"
-#include "../include/deroulement-enchere/superviseur-enchere.h"
+#include "suppression-enchere/pair-encore-present.h"
+#include "suppression-enchere/pair-quittant.h"
 
-#include "../include/structures/structures-affichage.h"
-#include "../include/structures/structures-fonctions.h"
-#include "../include/structures/structures-message.h"
+#include "finalisation-enchere/superviseur-warning.h"
+
+#include "deroulement-enchere/participant-enchere.h"
+#include "deroulement-enchere/superviseur-enchere.h"
+
+#include "structures/structures-affichage.h"
+#include "structures/structures-fonctions.h"
+#include "structures/structures-message.h"
 
 #define BUFSIZE 1024
 
@@ -67,7 +70,7 @@ void affiche_enchere_courant(struct liste_encheres *enchere_actif){
     afficher_liste_enchere(enchere_actif);
 }
 
-int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres **encheres_actifs, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, struct sockaddr_in6 addr_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
+int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres **encheres_actifs, int sock_perso_udp, int sock_perso_tcp, struct sockaddr_in6 addr_perso, int sock_liaison, int sock_enchere, struct sockaddr_in6 addr_enchere){
     struct info info_perso = {0};
     info_perso.id = *id;
     info_perso.ip = addr_perso.sin6_addr;

@@ -9,16 +9,18 @@
 #include <sys/time.h>  
 #include <unistd.h>   
 
-#include "../../include/messages.h"
+#include "deroulement-enchere/superviseur-enchere.h"
 
-#include "../../include/rejoindre-enchere/nouveau-pair.h"
-#include "../../include/rejoindre-enchere/pair-deja-present.h"
+#include "messages.h"
 
-#include "../../include/structures/structures-affichage.h"
-#include "../../include/structures/structures-fonctions.h"
-#include "../../include/structures/structures-message.h"
+#include "rejoindre-enchere/nouveau-pair.h"
+#include "rejoindre-enchere/pair-deja-present.h"
 
-#include "../../include/consensus/superviseur.h"
+#include "structures/structures-affichage.h"
+#include "structures/structures-fonctions.h"
+#include "structures/structures-message.h"
+
+#include "consensus/superviseur.h"
 
 #define BUFSIZE 1024
 
@@ -38,7 +40,7 @@ int initier_vente(int sock_perso_udp, struct sockaddr_in6 addr_enchere, int id, 
         goto error;
     }
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
-    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length, infos);
+    consensus_superviseur(id, sock_perso_udp, (uint8_t *) "Sekou", &addr_enchere, message, length, infos);
 
     add_suivant_liste_encheres(encheres_actif, numv, prix, id);
 
@@ -92,7 +94,7 @@ int verifier_validite_nouveau_prix(int sock_perso_udp, int id, struct sockaddr_i
     }
 
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
-    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length, infos);
+    consensus_superviseur(id, sock_perso_udp, (uint8_t *) "Sekou", &addr_enchere, message, length, infos);
 
     puts("Message envoyé avec succès. Peut-être l'enchère à été mis à jour");
     free(message);

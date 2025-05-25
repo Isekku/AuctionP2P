@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../../include/structures/structures-message.h"
+#include "structures/structures-message.h"
 
 /* Structure concernant l'ajout d'élément dans les listes chaînés */
 

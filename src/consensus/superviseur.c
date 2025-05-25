@@ -9,10 +9,14 @@
 #include <sys/time.h>  
 #include <unistd.h>
 #include <net/if.h>
-#include<gestion_code.h>
+
+#include "consensus/superviseur.h"
+
+#include "gestion_code.h"
+
 #include "structures/structures-message.h"
 #include "messages.h"
-#include"structures/structures-fonctions.h"
+#include "structures/structures-fonctions.h"
 
 #define TIMEOUT 5
 #define MAXBUF 1024

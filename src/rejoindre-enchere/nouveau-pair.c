@@ -10,10 +10,13 @@
 #include <unistd.h>
 #include <net/if.h>
 
-#include "../../include/messages.h"
-#include "../../include/structures/structures-affichage.h"
-#include "../../include/structures/structures-fonctions.h"
-#include "../../include/structures/structures-message.h"
+#include "rejoindre-enchere/nouveau-pair.h"
+
+#include "messages.h"
+
+#include "structures/structures-affichage.h"
+#include "structures/structures-fonctions.h"
+#include "structures/structures-message.h"
 
 #define BUFSIZE 1024
 

@@ -9,16 +9,18 @@
 #include <sys/time.h>  
 #include <unistd.h>   
 
-#include "../../include/messages.h"
+#include "suppression-enchere/pair-quittant.h"
 
-#include "../../include/rejoindre-enchere/nouveau-pair.h"
-#include "../../include/rejoindre-enchere/pair-deja-present.h"
+#include "messages.h"
 
-#include "../../include/structures/structures-affichage.h"
-#include "../../include/structures/structures-fonctions.h"
-#include "../../include/structures/structures-message.h"
+#include "rejoindre-enchere/nouveau-pair.h"
+#include "rejoindre-enchere/pair-deja-present.h"
 
-#include "../../include/consensus/superviseur.h"
+#include "structures/structures-affichage.h"
+#include "structures/structures-fonctions.h"
+#include "structures/structures-message.h"
+
+#include "consensus/superviseur.h"
 
 #define BUFSIZE 1024
 
@@ -35,7 +37,7 @@ int envoi_desistement_enchere(int sock_perso_udp, struct sockaddr_in6 addr_enche
     }
 
     //TODO : METTRE EN PLACE LE PROCESSUS DE CONSENSUS (En argument le message et sa longueur)
-    consensus_superviseur(id, sock_perso_udp, "Sekou", &addr_enchere, message, length, infos);
+    consensus_superviseur(id, sock_perso_udp, (uint8_t *) "Sekou", &addr_enchere, message, length, infos);
 
     free(message);
     return 0;

@@ -9,8 +9,11 @@
 #include <sys/time.h>  
 #include <unistd.h>
 #include <net/if.h>
-#include "../include/messages.h"
-#include "../include/structures/structures-fonctions.h"
+
+#include "consensus/supervise.h"
+
+#include "messages.h"
+#include "structures/structures-fonctions.h"
 
 
 

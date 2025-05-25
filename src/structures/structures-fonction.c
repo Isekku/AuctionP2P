@@ -8,7 +8,9 @@
 
 #include <arpa/inet.h>
 
-#include "../../include/structures/structures-message.h"
+#include "structures/structures-fonctions.h"
+
+#include "structures/structures-message.h"
 
 /** Fonction permettant de convertir un uint8_t * en uint16_t. */
 uint16_t convert_to_uint16(uint8_t *input) {
