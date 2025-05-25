@@ -48,7 +48,7 @@ Une fois le programme lancé, vous pouvez entrer les commandes suivantes :
   ```
   Fait une proposition de 50 sur le numéro de vente 2.
 
-- `quit`
+- `quit :`
 
   Quitte proprement le système d’enchère.
 
