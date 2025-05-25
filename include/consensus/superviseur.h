@@ -16,7 +16,7 @@
  * @param socketUdp Socket UDP pour la communication
  * @param addr_perso Adresse personnelle du superviseur pour écouter
  * @param sig Signature du superviseur
- * @param addr_liaison Adresse de liaison pour l'envoi multicast
+ * @param addr_enchere Adresse de liaison pour l'envoi multicast
  * @param firstmessage Le message multififusé par Q qui a lancé le consensus
  * 
  * @return 0 en cas de succès, valeur négative en cas d'erreur
@@ -24,7 +24,7 @@
 int consensus_superviseur(uint16_t id, 
                          int socketUdp, 
                          uint8_t *sig,
-                         struct sockaddr_in6 *addr_liaison, 
+                         struct sockaddr_in6 *addr_enchere, 
                          uint8_t *firstmessage,
                          size_t length_firstmessage,
                          struct liste_infos *infos

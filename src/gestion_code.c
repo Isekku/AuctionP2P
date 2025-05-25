@@ -28,6 +28,8 @@
 #include "deroulement-enchere/participant-enchere.h"
 #include "deroulement-enchere/superviseur-enchere.h"
 
+#include "gestion-pair-perdu/disparition-superviseur.h"
+
 #include "structures/structures-affichage.h"
 #include "structures/structures-fonctions.h"
 #include "structures/structures-message.h"
@@ -291,6 +293,8 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
                     }
                     case 16: {
                         supervise_consensus(*id,sock_perso_udp,sock_enchere,&addr_pair,mess_recv,recvlength, *infos);
+                        remove_suivant_liste_encheres(encheres_actifs, reponse->message->enchere->numero);
+                        retirer_pair_liste(infos, encheres_actifs, reponse->message->enchere);
                         break;
                     };
                     case 17: {
@@ -326,6 +330,7 @@ int gestion_message(int *id, struct liste_infos **infos, struct liste_encheres *
     error:
         if(reponse != NULL) free_message(reponse);
         if(delai_temp != NULL) free(delai_temp);
+        if(isSuperviseur) disparition_superviseur(sock_perso_udp, sock_enchere, addr_enchere, *id, numvSupervise, *infos, 16);
         return -1;
 
     cleanup:

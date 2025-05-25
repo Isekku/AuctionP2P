@@ -90,7 +90,7 @@ int superviseur_en_attente(int socketUdp, struct liste_pairs **pairs, struct lis
     FD_SET(socketUdp,&lecture);
 
     templecture = lecture;
-
+    int cpt = 0;
     
     while(1){
         templecture = lecture;
@@ -119,7 +119,10 @@ int superviseur_en_attente(int socketUdp, struct liste_pairs **pairs, struct lis
                     goto error;
                 }else{
                     printf("Message recu d'un Pair\n");
-                    validation((uint8_t *)buf,pairs);
+                    if(validation((uint8_t *)buf,pairs) != NULL){
+                        cpt++;
+                        if(cpt == size_liste_infos(infos) - 1) break;
+                    }
                 }
             }
         }

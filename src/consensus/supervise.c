@@ -30,7 +30,7 @@ void print_adresse_sup(struct sockaddr_in6 *addr){
 
 
 
-void reception_consensus(int socketEnchere,int *code){
+void reception_consensus(int socketEnchere,int *code, int *cpt){
     
     uint8_t buff[1024] = {0};   
     struct message *reponse = NULL;
@@ -53,10 +53,12 @@ void reception_consensus(int socketEnchere,int *code){
     if(reponse->code==2){
         printf("Reception d'un message de Code 2\n");
         *code = 1;
+        *cpt = *cpt + 1;
     }
 
     else if(reponse->code==20){
         printf("Reception d'un message de Code 20\n");
+        *cpt = *cpt + size_liste_pairs(reponse->message->consensus->liste_pairs);
     }
 
     if(reponse != NULL) {
@@ -120,8 +122,7 @@ int supervise_consensus(uint16_t id,int socketUdp,int socketEnchere, struct sock
         }
         else if(ready > 0){
             if(FD_ISSET(socketEnchere, &tempfds)){       
-                reception_consensus(socketEnchere,&receivecode2);
-                cpt++;
+                reception_consensus(socketEnchere,&receivecode2, &cpt);
             }
         }
     }

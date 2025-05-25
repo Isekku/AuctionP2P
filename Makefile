@@ -9,6 +9,7 @@ SUPPRESSION_ENCHERE_DIR = $(SRC_DIR)/suppresion-enchere
 DEROULEMENT_ENCHERE_DIR = $(SRC_DIR)/deroulement-enchere
 FINALISATION_ENCHERE_DIR = $(SRC_DIR)/finalisation-enchere
 CONSENSUS_DIR = $(SRC_DIR)/consensus
+GESTION_PAIR_PERDU = $(SRC_DIR)/gestion-pair-perdu
 BUILD_DIR = build
 
 # Compilateur et options
@@ -28,6 +29,8 @@ SRC_FILES = \
   $(DEROULEMENT_ENCHERE_DIR)/participant-enchere.c \
   $(DEROULEMENT_ENCHERE_DIR)/superviseur-enchere.c \
   $(FINALISATION_ENCHERE_DIR)/superviseur-warning.c \
+  $(GESTION_PAIR_PERDU)/disparition-pair.c \
+  $(GESTION_PAIR_PERDU)/disparition-superviseur.c \
   $(STRUCTURES_DIR)/structures-affichage.c \
   $(STRUCTURES_DIR)/structures-fonction.c \
   $(STRUCTURES_DIR)/structures-message.c \
